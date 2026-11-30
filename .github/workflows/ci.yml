@@ -38,6 +38,20 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - run: pnpm install --frozen-lockfile
       - run: node scripts/fetch-external.ts
+      - run: node scripts/prepare-migration-example.ts
+      - name: Prepare locked dependencies for the tagged example and the skill target
+        run: |
+          npm ci --prefix .cache/migration-examples/auth0-react --ignore-scripts --no-audit --no-fund
+          npm ci --prefix .cache/migration-examples/auth0-react-skill-target --ignore-scripts --no-audit --no-fund
+      - run: npm exec --offline -- playwright install --with-deps chromium
+        working-directory: .cache/migration-examples/auth0-react
+      - name: Sign in through the local provider with both package versions
+        run: |
+          for project in auth0-react auth0-react-skill-target; do
+            sh scripts/with-loopback-only.sh env E2E_PROVIDER=local npm_config_offline=true \
+              npm --prefix ".cache/migration-examples/$project" run test:e2e -- \
+              --workers=1 --grep "signing in shows the user's profile" --forbid-only
+          done
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
