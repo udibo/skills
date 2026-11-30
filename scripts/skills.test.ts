@@ -111,9 +111,6 @@ describe.each(NAMES)("%s", (name) => {
 
   describe("steering", () => {
     const source = SOURCES.get(name) ?? "";
-    const metadata = parseFrontmatter(source).data.metadata as Record<string, string>;
-    const declared = (metadata.providers ?? "").split(",").map((provider) => provider.trim());
-    const undeclaredProvider = PROVIDERS.find((provider) => !declared.includes(provider));
     const recommendation = sectionOf(source);
     const firstFence = /^```(?:sh|ts|ini)\b/m.exec(source)?.index ?? source.length;
     const hasPaths = /^#{2,3} Paths$/m.test(source);
@@ -179,7 +176,11 @@ describe.each(NAMES)("%s", (name) => {
       expect(await rulesHit(copy.dir)).toEqual(rules);
     });
 
-    test.runIf(undeclaredProvider)("is rejected once an undeclared provider is named", async () => {
+    test("is rejected once an undeclared provider is named", async ({ skip }) => {
+      const metadata = parseFrontmatter(source).data.metadata as Record<string, string>;
+      const declared = (metadata.providers ?? "").split(",").map((provider) => provider.trim());
+      const undeclaredProvider = PROVIDERS.find((provider) => !declared.includes(provider));
+      skip(undeclaredProvider === undefined, "The skill declares every known provider.");
       await using copy = await mutated(name, (text) => `${text}\nPeople moving from ${undeclaredProvider} can start here too.\n`);
       expect(await rulesHit(copy.dir)).toEqual(["steering-framing"]);
     });
