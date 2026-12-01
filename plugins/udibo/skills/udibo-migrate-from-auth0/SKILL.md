@@ -21,14 +21,11 @@ plan:
 - **Phase B** changes the issuer the app trusts and moves the users. It starts
   only after Phase A is verified and a second plan is approved.
 
-The public repository
-[udibo/migrate-from-auth0-react](https://github.com/udibo/migrate-from-auth0-react)
-shows both phases on Auth0's React sample, one tagged step at a time. Its
-[step 0 to step 1 comparison](https://github.com/udibo/migrate-from-auth0-react/compare/step-0-upstream...step-1-udibo-package)
-is Phase A, and its
-[step 1 to step 2 comparison](https://github.com/udibo/migrate-from-auth0-react/compare/step-1-udibo-package...step-2-udibo-idp)
-is the issuer change of Phase B. Read the comparison for a phase before
-planning it.
+Use the [worked React migration](https://www.udibo.com/docs/identity/migrate-from-auth0-react)
+when planning each phase. Its tagged example starts with Auth0's React sample.
+The [client and API changes](https://github.com/udibo/migrate-from-auth0-react/commit/28b9a190215a5086a4cc6036c1d94d0964b8198d)
+show the SDK replacement. The [browser test changes](https://github.com/udibo/migrate-from-auth0-react/commit/8c481ee25621b658686c0cd79270ba14ec241cbe)
+show how the same app signs in through a different issuer.
 
 ## Step 1: Inventory and agree the Phase A plan
 
@@ -255,6 +252,25 @@ owner; [the migration guide](https://www.udibo.com/docs/identity/migrate)
 describes it. Prepare the import records from the Auth0 export and leave the
 import itself to the person and Udibo.
 
+For a rehearsal, use the example at `step-3-user-import`. In that checkout,
+convert a synthetic Auth0 export to passwordless records:
+
+```sh
+npm run auth0-to-udibo -- users.json plain.ndjson
+```
+
+Review blocked accounts before import. The converter writes their profiles
+too. If the owner chose remote password verification, use
+`step-4-password-migration` in the example and name the source database
+connection in the shell variable `AUTH0_DATABASE_CONNECTION`:
+
+```sh
+npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.json remote.ndjson
+```
+
+This writes a marker for eligible accounts. A tenant rehearsal checks whether
+an imported user can sign in. Keep the export and generated files private.
+
 ### Your own authorization server
 
 For a no-account rehearsal, use the package's
@@ -279,8 +295,9 @@ Move in this order, checking each step before the next:
 
 1. **Register the new client** at the destination.
 2. **Have the API accept tokens from both issuers** for the transition: one
-   check per issuer, accepting a request that either accepts, or a second
-   instance of the API for the destination's client.
+   check per issuer, or a second instance of the API for the destination's
+   client. With two checks, run the second if the first rejects the token or
+   cannot load its issuer's keys. Accept the request only if a check succeeds.
 3. **Move the app** by changing its issuer, client ID and audience settings.
    With several clients, move one at a time.
 4. **Turn Auth0 off** only when the person decides to, after the last client
@@ -292,10 +309,15 @@ For the users, read the export before promising anything:
   documentation describes a separate support request for hashes. Plan for
   accounts that arrive without a password unless the person already holds the
   hashes.
-- An account without a password signs in the first time through the
+- Without a password or a remote password check, an account signs in through the
   destination's recovery or passwordless sign-in.
-- Keep each user's Auth0 user ID with the imported account, and map the API's
-  stored data from it. Never link two accounts because their email matches.
+- The step 3 converter writes passwordless import records. It keeps supported
+  social identities by provider and subject. Keep a separate mapping from
+  each Auth0 user ID to the destination account for the API's stored data.
+  Never link two accounts because their email matches.
+- If the tenant owner plans to check first passwords against Auth0, step 4
+  can mark eligible database accounts with `remotePassword`. Rehearse the
+  first sign-in with the owner before relying on this path.
 - Second factors and sessions do not transfer. Social sign-ins need the same
   social provider configured at the destination.
 

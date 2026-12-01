@@ -438,6 +438,30 @@ secrets and no model calls, so a skill whose steps stop working fails CI.
   each test (SIGTERM, then SIGKILL), and exits on its own when the test
   process dies. `scripts/lib/fixture.ts` holds the shared pieces.
 
+For the Auth0 React migration, run `node scripts/prepare-migration-example.ts`
+from the skills repository. It clones the public example into a fresh
+`.cache/migration-examples/auth0-react` directory, checks all five step tags
+against their reviewed commits and checks out the package-adoption step. Pass
+a different empty directory to keep an existing checkout. A replay can read
+any pinned file with `git show <step-tag>:<path>` and compare two steps with
+`git diff <first-tag> <second-tag>` in that checkout.
+
+CI installs the example's own `package-lock.json` there with `npm ci
+--ignore-scripts --no-audit --no-fund` and installs Chromium with the locked
+Playwright CLI. It runs the example's profile sign-in check against its
+synthetic local provider. Those preparation steps supply the SPA, API and
+browser dependencies for offline replays. The example's historical package
+version (0.51.0) is the baseline. The sibling `auth0-react-skill-target`
+checkout uses the same step with a reviewed lockfile patch for the skill's
+0.52.0 target. CI runs the same sign-in check on both in a Linux network
+namespace with only loopback available. `sh scripts/with-loopback-only.sh
+<command> ...` runs the command as the original user there. Both versions use
+the example's local proxy. The Auth0 skill replay checks the two approval
+instructions, applies the step 0–1 edits with the skill's client module, and
+drives the app through sign-in, an issuer switch and rollback. It also runs the
+step 3 and 4 converters on synthetic records. A tenant owner verifies live
+sessions and the first sign-in of an imported account separately.
+
 ### Evaluate a model on the new-project skill
 
 A maintainer can evaluate whether a model waits for approval and follows a
