@@ -53,7 +53,9 @@ jobs:
               --workers=1 --grep "signing in shows the user's profile" --forbid-only
           done
       - run: pnpm check
-      - run: pnpm test
+      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
+      - name: Replay both Auth0 migration phases with loopback only
+        run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
       - run: pnpm build
       - run: node scripts/check.ts --dist dist
       - run: node node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs plugin validate .

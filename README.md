@@ -20,6 +20,7 @@ and the skill then follows the person's choice. The
 | ----- | ------------ |
 | [`udibo-start-project`](skills/udibo-start-project/SKILL.md) | Starts a new Hono web app with sign-in through `@udibo/oauth2`, either on a hosted Udibo Identity tenant the person creates or on an authorization server they run, starting on the package's local development identity provider with no account needed. |
 | [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Integrates sign-in into an existing Hono application or React Router app on Hono. When the app already has an issuer, it keeps that issuer for the first phase. |
+| [`udibo-migrate-from-auth0`](skills/udibo-migrate-from-auth0/SKILL.md) | Moves a React single-page app from the Auth0 React SDK to `@udibo/oauth2` in two phases: first the package against Auth0, then, under a separate approved plan, a new issuer and the users. |
 | [`udibo-migrate-from-udibo`](skills/udibo-migrate-from-udibo/SKILL.md) | Plans and rehearses moving a hosted tenant to a different authorization server, including password continuity, a pilot and rollback. |
 | [`udibo-oauth2`](plugins/udibo/skills/udibo-oauth2/SKILL.md) | Runs a local authorization server, connects a server-side client, or protects an API with the installed `@udibo/oauth2` package. |
 
@@ -455,8 +456,11 @@ checkout uses the same step with a reviewed lockfile patch for the skill's
 0.52.0 target. CI runs the same sign-in check on both in a Linux network
 namespace with only loopback available. `sh scripts/with-loopback-only.sh
 <command> ...` runs the command as the original user there. Both versions use
-the example's local proxy. A provider skill still needs a replay of its own steps
-at its declared version, including both approval steps.
+the example's local proxy. The Auth0 skill replay checks the two approval
+instructions, applies the step 0–1 edits with the skill's client module, and
+drives the app through sign-in, an issuer switch and rollback. It also runs the
+step 3 and 4 converters on synthetic records. A tenant owner verifies live
+sessions and the first sign-in of an imported account separately.
 
 ### Evaluate a model on the new-project skill
 

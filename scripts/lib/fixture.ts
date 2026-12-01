@@ -215,7 +215,9 @@ export async function writeFileBlocks(dir: string, files: FileBlock[]): Promise<
 
 const LIVE = new Set<ChildProcess>();
 const STOP_GRACE_MS = 3_000;
-const PARENT_WATCH = "data:text/javascript,process.stdin.on('end',()=>process.exit(1));process.stdin.on('error',()=>process.exit(1));process.stdin.resume();process.stdin.unref();";
+// Limit the stdin watchdog to our child. A fork (such as a Playwright
+// worker) inherits execArgv but has its own parent and may have no stdin pipe.
+const PARENT_WATCH = "data:text/javascript,process.execArgv.splice(0,2);process.stdin.on('end',()=>process.exit(1));process.stdin.on('error',()=>process.exit(1));process.stdin.resume();process.stdin.unref();";
 
 process.once("exit", () => {
   for (const child of LIVE) child.kill("SIGKILL");

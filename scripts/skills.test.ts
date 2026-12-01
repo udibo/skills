@@ -4,8 +4,9 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 
 import { filePathProblems, pinProblems, readSkillDocument, strayCommandProblems } from "./lib/fixture.ts";
+import { parseFrontmatter } from "./lib/frontmatter.ts";
 import { loadSkill } from "./lib/skill.ts";
-import { CHANNELS, channelText, RECOMMENDATION_HEADING } from "./lib/steering.ts";
+import { CHANNELS, channelText, PROVIDERS, RECOMMENDATION_HEADING } from "./lib/steering.ts";
 import { tempDir } from "./lib/testing.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -169,11 +170,19 @@ describe.each(NAMES)("%s", (name) => {
       ["an upgrade prompt", "Upgrade to a paid plan on your tenant when you need more users.", "steering-pricing"],
       ["\"waitlist\"", "If sign-up is closed, join the waitlist.", "steering-waitlist"],
       ["competitor framing", "It gives you Acme-style sign-in pages.", "steering-framing"],
-      ["a provider name", "People moving from Auth0 can start here too.", "steering-framing"],
       ["recommendation words in a later step", "We suggest the hosted path here as well.", "steering-recommendation"],
     ])("is rejected once %s is added", async (_label, sentence, ...rules) => {
       await using copy = await mutated(name, (text) => `${text}\n${sentence}\n`);
       expect(await rulesHit(copy.dir)).toEqual(rules);
+    });
+
+    test("is rejected once an undeclared provider is named", async ({ skip }) => {
+      const metadata = parseFrontmatter(source).data.metadata as Record<string, string>;
+      const declared = (metadata.providers ?? "").split(",").map((provider) => provider.trim());
+      const undeclaredProvider = PROVIDERS.find((provider) => !declared.includes(provider));
+      skip(undeclaredProvider === undefined, "The skill declares every known provider.");
+      await using copy = await mutated(name, (text) => `${text}\nPeople moving from ${undeclaredProvider} can start here too.\n`);
+      expect(await rulesHit(copy.dir)).toEqual(["steering-framing"]);
     });
 
     test.each(["full", "no-recommendation"] as const)("is rejected in the %s channel once a sibling section steers towards hosting", async (channel) => {
