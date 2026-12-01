@@ -167,11 +167,14 @@ test("the tagged converters prepare passwordless and optional remote-password re
   const users = [
     { user_id: "auth0|123", email, password_hash: "synthetic", identities: [{ connection: "Username-Password-Authentication", user_id: "123" }] },
     { user_id: "github|456", email, identities: [{ provider: "github", user_id: "456", isSocial: true }] },
+    { user_id: "auth0|789", email: "blocked@example.test", blocked: true,
+      identities: [{ connection: "Username-Password-Authentication", user_id: "789" }] },
   ];
   await writeFile(path.join(dir, "users.json"), JSON.stringify(users));
   const rows = [
     { email, emailVerified: false },
     { email, emailVerified: false, identities: [{ provider: "github", subject: "456" }] },
+    { email: "blocked@example.test", emailVerified: false },
   ];
   for (const remote of [false, true]) {
     const output = remote ? "remote.ndjson" : "plain.ndjson";
@@ -181,6 +184,6 @@ test("the tagged converters prepare passwordless and optional remote-password re
       cwd: dir, timeout: 30_000, env: { ...process.env, AUTH0_DATABASE_CONNECTION: "Username-Password-Authentication" },
     });
     const records = (await readFile(path.join(dir, output), "utf8")).trim().split("\n").map(line => JSON.parse(line));
-    expect(records).toEqual(remote ? [{ ...rows[0], remotePassword: { subject: "auth0|123", login: email } }, rows[1]] : rows);
+    expect(records).toEqual(remote ? [{ ...rows[0], remotePassword: { subject: "auth0|123", login: email } }, ...rows.slice(1)] : rows);
   }
 });

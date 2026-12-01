@@ -2,11 +2,11 @@
 name: udibo-migrate-from-auth0
 description: Move a React single-page app from the Auth0 React SDK to @udibo/oauth2 in two phases. Phase A adopts the package and keeps Auth0 as the issuer. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app that signs in with @auth0/auth0-react.
 license: MIT
-compatibility: Node.js 22.12 or later. A React single-page app that signs in with @auth0/auth0-react and calls an API that checks Auth0 access tokens.
+compatibility: Node.js 22.12 or later. A React 19 single-page app using React DOM 19 that signs in with @auth0/auth0-react and calls an API that checks Auth0 access tokens.
 metadata:
   version: "0.1.0"
   targets: "@udibo/oauth2@0.52.0, udibo:identity@1"
-  moves-users: "onto-udibo, between-other-providers"
+  moves-users: "onto-udibo"
   providers: "Auth0"
 ---
 
@@ -32,7 +32,10 @@ show how the same app signs in through a different issuer.
 Inspect the manifest, lockfile, the file that mounts the Auth0 provider
 component, every import of `@auth0/auth0-react`, and the API's token check.
 Use variable names when discussing configuration. Leave private configuration
-files with the person. Record:
+files with the person. Check the installed React and React DOM versions and,
+if present, `@types/react`. The package's React integration expects version
+19 of each. If an upgrade is needed, agree its scope with the person before
+adopting the package. Record:
 
 - the Auth0 domain, the application's client ID and the API identifier the app
   sends as `audience`, by the names of the settings that hold them;
@@ -259,8 +262,11 @@ convert a synthetic Auth0 export to passwordless records:
 npm run auth0-to-udibo -- users.json plain.ndjson
 ```
 
-Review blocked accounts before import. The converter writes their profiles
-too. If the owner chose remote password verification, use
+Both converters write blocked users' profiles and omit their Auth0 block.
+Exclude accounts that must stay blocked before sending the import file,
+unless the owner has arranged an equivalent block at the destination.
+
+If the owner chose remote password verification, use
 `step-4-password-migration` in the example and name the source database
 connection in the shell variable `AUTH0_DATABASE_CONNECTION`:
 
