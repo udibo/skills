@@ -213,6 +213,16 @@ size. A non-Markdown text file is treated as code throughout.
    that need U+200C or U+200D (such as Hindi, Persian and Arabic), and bidi
    isolates in Hebrew. Script-aware exceptions are not built.
 
+5. **No agent runs a user import.** Importing users into a Udibo tenant is on
+   the agent never list: the person uploads, previews and commits it on the
+   dashboard. No fenced code or inline code names an import route
+   (`/user-imports`), one of its operations (`openUserImport`,
+   `commitUserImport` and the rest), the `identity:users:import` scope or the
+   operator import CLI (`import-users.ts`), or drives the dashboard's import
+   page (`/users/import`, the **Upload and check records** button), and no
+   prose names or links an import route (`agent-runs-import`). A skill prepares the records and tells the
+   person where to upload them.
+
 These are conservative pattern checks. They back up human review and prove
 nothing: they can miss an unsafe instruction written in a way they don't
 recognise, and they can flag a safe sentence, which is then reworded. Every skill
