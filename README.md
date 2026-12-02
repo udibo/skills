@@ -218,8 +218,9 @@ size. A non-Markdown text file is treated as code throughout.
    dashboard. No fenced code or inline code names an import route
    (`/user-imports`), one of its operations (`openUserImport`,
    `commitUserImport` and the rest), the `identity:users:import` scope or the
-   operator import CLI (`import-users.ts`), and no prose links an import
-   route (`agent-runs-import`). A skill prepares the records and tells the
+   operator import CLI (`import-users.ts`), or drives the dashboard's import
+   page (`/users/import`, the **Upload and check records** button), and no
+   prose names or links an import route (`agent-runs-import`). A skill prepares the records and tells the
    person where to upload them.
 
 These are conservative pattern checks. They back up human review and prove

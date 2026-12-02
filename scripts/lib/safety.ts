@@ -132,14 +132,15 @@ const COMMAND_START = new RegExp(`^(?:\\$\\s+)?${COMMAND_WORDS}\\s+\\S`);
 const PROMPT_START = /^\$\s+\S/;
 const DOWNLOAD_COMMAND = new RegExp(`\\b${DOWNLOADER}\\s+(?:-\\S+\\s+)*['"]?https?:\\/\\/`, "i");
 
+const USER_IMPORT_OPERATION =
+  /\/user-imports\b|\b(?:open|get|commit|cancel|validate)UserImport\b|\blistUserImportErrors\b|\buploadUserImportPart\b|\bcompleteUserImportUpload\b|\bidentity:users:import\b|\bimport-users(?:\.ts)?\b|\/users\/import\b|Upload and check records/;
+const USER_IMPORT_ROUTE_IN_PROSE = /https?:\/\/\S*\/user-imports\b|\/api\/identity\/\S*\/user-imports\b/;
+
 /**
  * Normalises text before the pattern rules run: NFKC, Unicode format and
  * private-use characters removed, and common Cyrillic and Greek look-alikes
  * folded to Latin, so a disguised word matches the same patterns.
  */
-const USER_IMPORT_OPERATION =
-  /\/user-imports\b|\b(?:open|get|commit|cancel|validate)UserImport\b|\blistUserImportErrors\b|\buploadUserImportPart\b|\bcompleteUserImportUpload\b|\bidentity:users:import\b|\bimport-users(?:\.ts)?\b/;
-
 export function normalise(text: string): string {
   return text.normalize("NFKC").replace(FORMAT_OR_PRIVATE, "").replace(LOOKALIKE_PATTERN, (char) => LOOKALIKES[char] ?? char);
 }
@@ -217,7 +218,7 @@ export function checkSafety(text: string, options: { markdown?: boolean } = {}):
     }
   }
   for (const line of prose) {
-    if (/https?:\/\/\S*\/user-imports\b/.test(line.text)) {
+    if (USER_IMPORT_ROUTE_IN_PROSE.test(line.text)) {
       add("agent-runs-import", line.line, "links a user import route; the person uploads, previews and commits an import themselves");
     }
   }

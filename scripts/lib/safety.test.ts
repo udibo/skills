@@ -357,6 +357,20 @@ describe("agent-runs-import", () => {
     ["running the operator CLI", fenced("node --env-file=.env apps/api/scripts/db/import-users.ts ./users.ndjson $TENANT_ID")],
     ["an import call in inline code", "Then send `POST /api/identity/{tenantId}/user-imports` with the file's size."],
     ["linking the import route in prose", "Open the [import](https://www.udibo.com/api/identity/abc/user-imports) when ready."],
+    ["a relative link to the import route", "Open the [import](/api/identity/abc/user-imports) when ready."],
+    ["naming the import route in prose", "Send POST /api/identity/{tenantId}/user-imports/{id}/commit yourself."],
+    ["driving the dashboard's import page", "```ts\nawait page.goto(`${origin}/identity/${tenantId}/users/import`);\n```\n"],
+    ["clicking the dashboard's upload button", "```ts\nawait page.getByRole(\"button\", { name: \"Upload and check records\" }).click();\n```\n"],
+    ...[
+      "openUserImport",
+      "getUserImport",
+      "listUserImportErrors",
+      "uploadUserImportPart",
+      "completeUserImportUpload",
+      "validateUserImport",
+      "commitUserImport",
+      "cancelUserImport",
+    ].map((operation): [string, string] => [`calling ${operation}`, `\`\`\`ts\nawait sdk.${operation}({ id });\n\`\`\`\n`]),
   ])("flags %s", (_label, text) => {
     expect(rules(text)).toContain("agent-runs-import");
   });
