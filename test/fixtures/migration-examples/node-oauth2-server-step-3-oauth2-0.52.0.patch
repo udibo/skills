@@ -1,0 +1,39 @@
+diff --git a/package-lock.json b/package-lock.json
+index 4817fb2..bc7b704 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,7 +8,7 @@
+       "name": "oauth2-authorization-code-provider",
+       "version": "1.0.0",
+       "dependencies": {
+-        "@udibo/oauth2": "0.46.0",
++        "@udibo/oauth2": "0.52.0",
+         "bcryptjs": "3.0.3",
+         "cors": "2.8.6",
+         "ejs": "5.0.2",
+@@ -308,9 +308,9 @@
+       }
+     },
+     "node_modules/@udibo/oauth2": {
+-      "version": "0.46.0",
+-      "resolved": "https://registry.npmjs.org/@udibo/oauth2/-/oauth2-0.46.0.tgz",
+-      "integrity": "sha512-OoTzo9NHyyjM2yxpq2fqoZsbUwsEd3cFArpsxPhKSOvt/W7Z5osWq4tu1+y0ngR+F7JPYFtbEqxybPFwgQ+VQw==",
++      "version": "0.52.0",
++      "resolved": "https://registry.npmjs.org/@udibo/oauth2/-/oauth2-0.52.0.tgz",
++      "integrity": "sha512-O+WNvLKkK24vSXX3HmIlbQdQS54pF/kwLh0+QQrUGf3nWDsbQnGaooFWYomAuLOXxVf6hjkUdkmuoZyaUhLOfw==",
+       "license": "MIT",
+       "dependencies": {
+         "@hono/node-server": "^2.1.3",
+diff --git a/package.json b/package.json
+index 706e945..07989be 100644
+--- a/package.json
++++ b/package.json
+@@ -9,7 +9,7 @@
+     "export:users": "node scripts/export-users.js"
+   },
+   "dependencies": {
+-    "@udibo/oauth2": "0.46.0",
++    "@udibo/oauth2": "0.52.0",
+     "bcryptjs": "3.0.3",
+     "cors": "2.8.6",
+     "ejs": "5.0.2",
