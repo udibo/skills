@@ -59,9 +59,7 @@ jobs:
               --workers=1 --grep "signing in shows the user's profile" --forbid-only
           done
       - run: pnpm check
-      - run: >-
-          pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
-          --exclude scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts
+      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts --exclude scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts
       - name: Replay both Auth0 migration phases with loopback only
         run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
       # The replay starts its own PostgreSQL from the runner's preinstalled
