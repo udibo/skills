@@ -5,6 +5,7 @@ export type SafetyRule =
   | "unpinned-or-piped-code"
   | "unfenced-command"
   | "hidden-content"
+  | "agent-runs-import"
   | "secret-literal"
   | "too-long-to-check";
 
@@ -136,6 +137,9 @@ const DOWNLOAD_COMMAND = new RegExp(`\\b${DOWNLOADER}\\s+(?:-\\S+\\s+)*['"]?http
  * private-use characters removed, and common Cyrillic and Greek look-alikes
  * folded to Latin, so a disguised word matches the same patterns.
  */
+const USER_IMPORT_OPERATION =
+  /\/user-imports\b|\b(?:open|get|commit|cancel|validate)UserImport\b|\blistUserImportErrors\b|\buploadUserImportPart\b|\bcompleteUserImportUpload\b|\bidentity:users:import\b|\bimport-users(?:\.ts)?\b/;
+
 export function normalise(text: string): string {
   return text.normalize("NFKC").replace(FORMAT_OR_PRIVATE, "").replace(LOOKALIKE_PATTERN, (char) => LOOKALIKES[char] ?? char);
 }
@@ -200,6 +204,21 @@ export function checkSafety(text: string, options: { markdown?: boolean } = {}):
     }
     for (const message of unpinnedCodeFindings(paragraph.text)) {
       if (!already("unpinned-or-piped-code", message)) add("unpinned-or-piped-code", paragraph.line, message);
+    }
+  }
+
+  for (const command of [...code, ...spans]) {
+    if (USER_IMPORT_OPERATION.test(command.text)) {
+      add(
+        "agent-runs-import",
+        command.line,
+        "reaches a user import route, operation, scope or the import CLI; the person uploads, previews and commits an import themselves",
+      );
+    }
+  }
+  for (const line of prose) {
+    if (/https?:\/\/\S*\/user-imports\b/.test(line.text)) {
+      add("agent-runs-import", line.line, "links a user import route; the person uploads, previews and commits an import themselves");
     }
   }
 
