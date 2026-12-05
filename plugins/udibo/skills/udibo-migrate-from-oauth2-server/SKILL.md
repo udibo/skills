@@ -4,8 +4,8 @@ description: Move an Express authorization server from oauth2-server 3.x or @nod
 license: MIT
 compatibility: Node.js 22.12 or later. An Express app that issues and checks its own tokens with oauth2-server 3.x or @node-oauth/oauth2-server 5.x, directly or through express-oauth-server or @node-oauth/express-oauth-server.
 metadata:
-  version: "0.1.0"
-  targets: "@udibo/oauth2@0.52.0, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
+  version: "0.2.0"
+  targets: "@udibo/oauth2@0.99.2, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
 
@@ -23,12 +23,12 @@ plan:
 
 Two tagged examples show every step. Use the one closer to the app's storage:
 
-- **PostgreSQL.** [`migrate-from-oauth2-server`](https://github.com/udibo/migrate-from-oauth2-server/blob/465757d545247071857317282a8bf0c47f8c474b/README.md)
+- **PostgreSQL.** [`migrate-from-oauth2-server`](https://github.com/udibo/migrate-from-oauth2-server/blob/37c2d254e5a7965d4e4ffe9890b0ed0a26b83297/README.md)
   starts from `express-oauth-server`'s PostgreSQL example on `oauth2-server`
   3.x, migrates its tables and drops the password grant. Its
   [library replacement](https://github.com/udibo/migrate-from-oauth2-server/compare/step-0-upstream...step-1-udibo-package)
   and the [worked guide](https://www.udibo.com/docs/identity/migrate-from-oauth2-server).
-- **In memory.** [`migrate-from-node-oauth2-server`](https://github.com/udibo/migrate-from-node-oauth2-server/blob/e1feee7ced4a60a1516f4ff2b32e661769cf2c97/README.md)
+- **In memory.** [`migrate-from-node-oauth2-server`](https://github.com/udibo/migrate-from-node-oauth2-server/blob/c54013f713fcba68b3aef0957630287e2e1f7eff/README.md)
   starts from the Node OAuth project's authorization-code example on
   `@node-oauth/oauth2-server` 5.x, with users, clients and tokens held in the
   process. Its
@@ -114,7 +114,7 @@ After approval, install the package at the tested version, using the
 project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.52.0
+npm install --save-exact @udibo/oauth2@0.99.2
 ```
 
 The authorize route needs a server-side session to carry the sign-in and
@@ -137,26 +137,36 @@ The package is ESM only. A CommonJS app loads it with `require()`, which
 needs Node.js 22.12 or later.
 
 Replace the model with the package's services. Keep the app's store and write
-each service over it:
+each service over it. The package splits the old model by job, and the server's
+`resolve` hands each piece over as `services`: `clientService`, `tokenService`
+(the token store), `authorizationCodeService`, `tokenPolicy` and
+`tokenGenerator`. Grants hold no services; register them by slot, such as
+`authorizationCode`, `refreshToken` and `clientCredentials`.
 
-| `oauth2-server` model function | `@udibo/oauth2` 0.52.0 |
+| `oauth2-server` model function | `@udibo/oauth2` 0.99.2 |
 | --- | --- |
 | `getClient(clientId, clientSecret)` | `ClientService` with `get(id)` and `getAuthenticated(id, secret)`. A confidential client authenticates only with its correct secret, compared in constant time; a public client only with none |
 | `getUser(username, password)` | `UserService` with `get(id)` and `getAuthenticated(username, password)`, used by the app's sign-in form. The password grant is not offered |
 | `getUserFromClient(client)` | `ClientService.getUser(client)`, for client credentials |
-| `saveToken(token, client, user)` | `save(token)`, `exchangeCode(code, token)` and `rotate(current, next)` on a subclass of `AbstractTokenService` |
-| `getAccessToken(accessToken)` | `getToken(accessToken)` on the token service, returning nothing for a revoked token |
+| `saveToken(token, client, user)` | `save(token)` for a token without a refresh token, `saveRefreshToken(token)` for one with, `exchangeCode(code, authorizationCode, token)` for the code grant and `rotate(current, next)` for a refresh, on the token store. It implements `TokenStore`, `AuthorizationCodeTokenStore` and `RefreshTokenStore` |
+| `getAccessToken(accessToken)` | `getToken(accessToken)` on the token store, returning nothing for a revoked token |
 | `getRefreshToken(refreshToken)` | `getRefreshToken(refreshToken)` for live tokens and `getRevokedRefreshToken(refreshToken)` for spent ones |
-| `revokeToken(token)` | `rotate(current, next)` for a refresh, and `revoke(token, hint)` for `POST /oauth/revoke` |
-| `saveAuthorizationCode`, `getAuthorizationCode` and `revokeAuthorizationCode` | `save`, `get` and `revoke` on a subclass of `AbstractAuthorizationCodeService` |
-| `validateScope(user, client, scope)` | `acceptedScope(client, user, scope)` on the token service, with a `BasicScope` |
+| `revokeToken(token)` | `rotate(current, next)` for a refresh, and `revoke(value, tokenType)` for `POST /oauth/revoke` |
+| `saveAuthorizationCode`, `getAuthorizationCode` and `revokeAuthorizationCode` | `save`, `get` and `revoke(code)` on an authorization code service implementing `AuthorizationCodeServiceInterface`, with `generateCode` and `expiresAt` from `authorizationCodeServiceDefaults` |
+| `validateScope(user, client, scope)` | `acceptedScope(client, user, scope)` on the token policy, built over `defaultTokenPolicy`, answering `{ kind: "accept" }`, `{ kind: "grant", scope }` with a `BasicScope`, or `{ kind: "reject" }` |
+| `generateAccessToken`, `generateRefreshToken` and `generateAuthorizationCode` | The token generator's `generateAccessToken` and `generateRefreshToken`, such as `opaqueTokenGenerator()`, and the code service's `generateCode` |
 | `verifyScope(token, scope)` | `protect(scope)` or `requireScope(scope)` on the resource server |
 | `new OAuthServer({ model })` with `authorize()` and `token()` | `ExpressAuthorizationServer` from `@udibo/oauth2/express/authorization-server`, its `routes()` mounted at `/oauth` before the body parsers |
 | `authenticate()` and `res.locals.oauth.token` | `ExpressResourceServer` from `@udibo/oauth2/express/resource-server`, with `protect()` and `getContext(res)` |
 | `authenticateHandler` on `authorize()` | The `authenticateUser` and `handleConsent` options of `routes()`, reading a decision the session recorded for this exact authorize URL |
 
-The token service also implements `revokeCode` and `revokeFamily`, which
-revoke what a replayed code or refresh token issued. Make `exchangeCode` and
+The token store also implements `revokeCode`, `getRevokedRefreshToken`,
+`revokeFamily` and `revokeByUser`, which revoke what a replayed code or
+refresh token issued, or everything a user holds. A revoked family stays
+revoked: a token a concurrent refresh saves into it afterwards is stored
+revoked. `exchangeCode` keys the saved token on the presented code and answers
+`{ kind: "exchanged", token }`, `{ kind: "claimed" }` when the code was
+already spent, or `{ kind: "refused", error }`. Make `exchangeCode` and
 `rotate` atomic: a database transaction with a row lock, or a per-key lock in
 process memory. Use the examples' `model.js` at `step-1-udibo-package` as the
 reference for each store. If the project uses Vitest, run the package's
@@ -173,10 +183,10 @@ A store in process memory starts empty, so stopping the old server ends every
 code, token and sign-in and there is nothing to migrate. A database needs a
 migration, written for the app's schema and rehearsed on a copy of the
 source database. The PostgreSQL example's
-[migration](https://github.com/udibo/migrate-from-oauth2-server/blob/32efc3ae4a0773f08f353cf41cb6e38d496e36e9/migrations/001-udibo-oauth2.sql)
+[migration](https://github.com/udibo/migrate-from-oauth2-server/blob/04cb43168861d61d27462cd5d4661774e6b2d8db/migrations/001-udibo-oauth2.sql)
 adds grants, rotation families and PKCE columns, and replaces stored client
 secrets, tokens and codes with SHA-256 digests. Its
-[cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/465757d545247071857317282a8bf0c47f8c474b/README.md#the-cutover)
+[cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/37c2d254e5a7965d4e4ffe9890b0ed0a26b83297/README.md#the-cutover)
 lists what stays valid. After such a migration, the old server cannot read
 the database, and rolling back means restoring the backup taken at cutover.
 
@@ -194,11 +204,13 @@ Tell the person about these differences before they approve, and test each:
   its whole family.
 - **Errors after the redirect URI is checked go back to the client** with
   `error`, `state` and `iss`, instead of an error page on the server.
-- **A code or refresh token presented by another client gets 401
-  `invalid_client`**, and a code exchange that fails after the client
+- **A code or refresh token presented by another client gets 400
+  `invalid_grant`**, and a code exchange that fails after the client
   authenticates spends the code.
-- **A request without `scope` gets the default scope** that `acceptedScope`
-  gives.
+- **An authorize request with an unregistered `redirect_uri` gets 400
+  `unauthorized_client`.**
+- **A request without `scope` gets the default scope** that the token policy's
+  `acceptedScope` gives.
 - **Revocation, introspection and the metadata document are new endpoints.**
   Allow introspection only for a confidential client asking about its own
   token.
@@ -284,13 +296,13 @@ behind HTTPS, CSRF protection on the login form, and scope checks on the
 protected routes. Use the `udibo-oauth2` skill from the same plugin or
 discovery index for persistent stores and deployment. If you have only this
 skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/main/docs/guides/become-an-oauth-provider.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/become-an-oauth-provider.md)
 and its
-[hardening checklist](https://github.com/udibo/oauth2/blob/main/docs/guides/hardening-checklist.md).
+[hardening checklist](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/hardening-checklist.md).
 
 To split sign-in from the app, as Phase B does, run a separate issuer on the
 package. For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/main/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/run-a-local-identity-provider.md).
 Each example's step-3 tests start one on a free port.
 
 ### Migrating between authorization servers

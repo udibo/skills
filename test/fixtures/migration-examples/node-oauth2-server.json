@@ -2,8 +2,8 @@
   "repository": "https://github.com/udibo/migrate-from-node-oauth2-server.git",
   "steps": {
     "step-0-upstream": "b4f6988fa69a36d20c2d7d595af20dadeeb55a33",
-    "step-1-udibo-package": "471d61205d3d79eb557412f0c19c4ffdf00fa6ca",
-    "step-2-udibo-idp": "545482ad317cf3bf7c9e47ad9a390572f0ef52f1",
-    "step-3-user-import": "e1feee7ced4a60a1516f4ff2b32e661769cf2c97"
+    "step-1-udibo-package": "1637afe487c3b842d19e5f9ed3f0845c7140700e",
+    "step-2-udibo-idp": "ae02a976b3e4a8eeef21591ad1997ceb51fae1d0",
+    "step-3-user-import": "c54013f713fcba68b3aef0957630287e2e1f7eff"
   }
 }
