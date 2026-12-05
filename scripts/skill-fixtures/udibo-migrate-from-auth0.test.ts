@@ -19,7 +19,7 @@ const markdown = await readFile(path.join(skillDir, "SKILL.md"), "utf8");
 
 // Check the complete command list before executing any command from the document.
 expect(skill.commands.map(command => command.text)).toEqual([
-  "npm install --save-exact @udibo/oauth2@0.52.0",
+  "npm install --save-exact @udibo/oauth2@0.99.2",
   "npm uninstall @auth0/auth0-react",
   "npm run auth0-to-udibo -- users.json plain.ndjson",
   'npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.json remote.ndjson',
@@ -98,8 +98,8 @@ async function adoptPackage(dir: string): Promise<void> {
   const before = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
   const manifest = JSON.parse(await readFile(path.join(target, "package.json"), "utf8"));
   expect(before.dependencies).toHaveProperty("@auth0/auth0-react");
-  expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.52.0");
-  expect(await installedVersion(target, "@udibo/oauth2")).toBe("0.52.0");
+  expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.99.2");
+  expect(await installedVersion(target, "@udibo/oauth2")).toBe("0.99.2");
   // Restore the upstream SDK declaration and execute its removal against the
   // target lock. Keep the installed dependency tree in the shared checkout.
   manifest.dependencies["@auth0/auth0-react"] = before.dependencies["@auth0/auth0-react"];

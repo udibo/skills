@@ -13,7 +13,6 @@ import { fixtureProject, readSkillDocument } from "../lib/fixture.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const examples = path.join(root, ".cache/migration-examples");
-const patches = path.join(root, "test/fixtures/migration-examples");
 const skillDir = path.join(root, "skills/udibo-migrate-from-oauth2-server");
 const skill = await readSkillDocument(skillDir);
 const markdown = await readFile(path.join(skillDir, "SKILL.md"), "utf8");
@@ -21,7 +20,7 @@ const commands = skill.commands.map(command => command.text);
 
 // Check the complete command list before executing any command from the document.
 expect(commands).toEqual([
-  "npm install --save-exact @udibo/oauth2@0.52.0",
+  "npm install --save-exact @udibo/oauth2@0.99.2",
   "npm install --save-exact express-session@1.19.0 memorystore@1.6.8",
   "npm uninstall express-oauth-server oauth2-server @node-oauth/express-oauth-server @node-oauth/oauth2-server",
   "npm ci",
@@ -153,7 +152,7 @@ test("each model function the skill maps is in both upstream models, and each re
       ["getAccessToken", "getToken"],
       ["getRefreshToken", "getRevokedRefreshToken"],
       ["saveToken", "exchangeCode"],
-      ["saveAuthorizationCode", "AbstractAuthorizationCodeService"],
+      ["saveAuthorizationCode", "authorizationCodeServiceDefaults"],
       ["authenticate()", "ExpressResourceServer"],
     ] as const) {
       expect(before, `${example.name} step 0 ${model}`).toContain(model.replace("()", ""));
@@ -162,7 +161,9 @@ test("each model function the skill maps is in both upstream models, and each re
     }
     expect(after).toContain("ExpressAuthorizationServer");
     expect(after).toContain("authenticateUser");
-    expect(after).toContain("AbstractTokenService");
+    expect(after).toContain("tokenPolicy");
+    expect(after).toContain("tokenGenerator");
+    expect(after).toContain("saveRefreshToken");
     expect(after).toMatch(/revokeFamily|revokeCode/);
   }
 });
@@ -184,7 +185,7 @@ describe.each(CASES)("$name", (example) => {
     const before = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
     const manifest = JSON.parse(await readFile(path.join(adoptionTarget, "package.json"), "utf8"));
     expect(before.dependencies).toHaveProperty(example.upstreamLibrary);
-    expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.52.0");
+    expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.99.2");
     expect(manifest.dependencies["express-session"]).toBe("1.19.0");
     if (!example.database) expect(manifest.dependencies["memorystore"]).toBe("1.6.8");
     // Restore the upstream library's declaration and run the skill's removal
@@ -210,7 +211,6 @@ describe.each(CASES)("$name", (example) => {
     const dir = project.path;
     await using exportDir = await fixtureProject(root);
     cloneStep(example, dir, "step-3-user-import");
-    git(dir, "apply", path.join(patches, `${example.name}-step-3-oauth2-0.52.0.patch`));
     for (const name of ["package.json", "package-lock.json"]) {
       expect(await readFile(path.join(dir, name), "utf8")).toBe(await readFile(path.join(importTarget, name), "utf8"));
     }
