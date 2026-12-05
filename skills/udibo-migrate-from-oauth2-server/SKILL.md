@@ -173,6 +173,11 @@ reference for each store. If the project uses Vitest, run the package's
 contract suites from `@udibo/oauth2/testing/contract` against the new
 services, as each example's `contract/stores.test.mjs` does.
 
+Cap scope in the token policy's `acceptedScope`: reject any scope beyond
+what the client and the user may hold, as both examples reject scopes outside
+their enabled list. A consent page that narrows the scope does not stand in
+for that check, because not every grant passes through it.
+
 Record the consent decision in the session, never in the authorize URL's
 query, because the client builds that URL. The form posts a per-request ID
 the session issued, and the session is regenerated at sign-in.
