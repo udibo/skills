@@ -2,7 +2,7 @@ import { pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { PasswordCredential } from "@udibo/oauth2/identity";
+import type { PasswordCredential, ReplaceCredentialBinding } from "@udibo/oauth2/identity";
 import { IdentityService } from "@udibo/oauth2/identity";
 import { calculateJwkThumbprint, CompactEncrypt, compactDecrypt, exportJWK, generateKeyPair } from "jose";
 import assert from "node:assert/strict";
@@ -85,8 +85,14 @@ export async function replayMigrationPilot(files: FileBlock[], cohort: string[])
     findByIdentifier: async (identifier: string) => identifier === localUser.username ? localUser : undefined,
     getCredential: async (id: string) => id === localUser.id ? native : undefined,
     getLegacyCredential: async (id: string) => id === localUser.id ? legacy : null,
-    replaceCredential: async (id: string, expected: PasswordCredential | undefined, replacement: PasswordCredential) => {
+    replaceCredential: async (
+      id: string,
+      expected: PasswordCredential | undefined,
+      replacement: PasswordCredential,
+      binding?: ReplaceCredentialBinding,
+    ) => {
       if (id !== localUser.id || native !== expected) return false;
+      if (expected === undefined && binding?.legacyCredential !== legacy) return false;
       native = replacement;
       return true;
     },
@@ -94,6 +100,9 @@ export async function replayMigrationPilot(files: FileBlock[], cohort: string[])
     create: async () => { throw new Error("The pilot must reuse its mapped user"); },
     findByEmail: async () => undefined,
     setCredential: async () => { throw new Error("The native upgrade must compare and set"); },
+    resetCredential: async () => { throw new Error("The pilot does not reset passwords"); },
+    emailOf: () => undefined,
+    markEmailVerified: async () => { throw new Error("The pilot does not verify email"); },
   };
   const destination = createMigrationIdentity({ users });
   for (const refused of [disabled, deleted]) {

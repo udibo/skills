@@ -422,7 +422,9 @@ secrets and no model calls, so a skill whose steps stop working fails CI.
   `devDependency` of this repository at exactly the pinned version and be
   named in the skill's `metadata.targets`. That is how the replay tests the
   versions the skill gives, and pnpm's three-day release-age gate
-  (`pnpm-workspace.yaml`) then also applies to them. File blocks must stay
+  (`pnpm-workspace.yaml`) then also applies to them. Udibo's own `@udibo/*`
+  packages are exempt from the gate, as in Udibo's other repositories, so a
+  skill can move to a package release the day it is published. File blocks must stay
   inside the project, and every skill must have a replay in
   `scripts/skill-fixtures/<name>.test.ts`.
 - **A replay** (`scripts/skill-fixtures/<name>.test.ts`) lists every command
