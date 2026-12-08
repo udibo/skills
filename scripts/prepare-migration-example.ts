@@ -9,29 +9,29 @@ import oauth2Server from "../test/fixtures/migration-examples/oauth2-server.json
 type Example = {
   manifest: { repository: string; steps: Record<string, string> };
   checkout: string;
-  targets: { suffix: string; step: string; patch: string }[];
+  targets: { suffix: string; step: string }[];
 };
 
 const EXAMPLES: Record<string, Example> = {
   "auth0-react": {
     manifest: auth0React,
     checkout: "step-1-udibo-package",
-    targets: [{ suffix: "-skill-target", step: "step-1-udibo-package", patch: "auth0-react-oauth2-0.52.0.patch" }],
+    targets: [{ suffix: "-skill-target", step: "step-1-udibo-package" }],
   },
   "oauth2-server": {
     manifest: oauth2Server,
     checkout: "step-1-udibo-package",
     targets: [
-      { suffix: "-step-1", step: "step-1-udibo-package", patch: "oauth2-server-step-1-oauth2-0.52.0.patch" },
-      { suffix: "-step-3", step: "step-3-user-import", patch: "oauth2-server-step-3-oauth2-0.52.0.patch" },
+      { suffix: "-step-1", step: "step-1-udibo-package" },
+      { suffix: "-step-3", step: "step-3-user-import" },
     ],
   },
   "node-oauth2-server": {
     manifest: nodeOauth2Server,
     checkout: "step-1-udibo-package",
     targets: [
-      { suffix: "-step-1", step: "step-1-udibo-package", patch: "node-oauth2-server-step-1-oauth2-0.52.0.patch" },
-      { suffix: "-step-3", step: "step-3-user-import", patch: "node-oauth2-server-step-3-oauth2-0.52.0.patch" },
+      { suffix: "-step-1", step: "step-1-udibo-package" },
+      { suffix: "-step-3", step: "step-3-user-import" },
     ],
   },
 };
@@ -49,9 +49,7 @@ for (const [tag, expected] of Object.entries(example.manifest.steps)) {
   if (actual !== expected) throw new Error(`${tag}: expected ${expected}, found ${actual}`);
 }
 execFileSync("git", ["-C", destination, "checkout", "--detach", example.manifest.steps[example.checkout]!], { stdio: "inherit" });
-for (const { suffix, step, patch } of example.targets) {
+for (const { suffix, step } of example.targets) {
   const target = destination + suffix;
-  const patchFile = path.resolve(import.meta.dirname, "../test/fixtures/migration-examples", patch);
   execFileSync("git", ["-C", destination, "worktree", "add", "--detach", target, example.manifest.steps[step]!], { stdio: "inherit" });
-  execFileSync("git", ["-C", target, "apply", "--", patchFile], { stdio: "inherit" });
 }

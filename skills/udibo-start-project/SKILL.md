@@ -4,8 +4,8 @@ description: Start a new web project, in a new or empty directory, that signs pe
 license: MIT
 compatibility: Needs Node.js 24 or later, npm, and access to the npm registry. Written for a new, empty project directory.
 metadata:
-  version: "0.2.3"
-  targets: "@udibo/oauth2@0.52.0, hono@4.13.17, @hono/node-server@2.1.6"
+  version: "0.3.0"
+  targets: "@udibo/oauth2@0.114.2, hono@4.13.17, @hono/node-server@2.1.6"
 ---
 
 # Start a project on Udibo
@@ -20,7 +20,7 @@ only the settings in `.env` differ.
 Every package version below is exact. Use these versions, not newer ones: this
 skill was tested with them, and a different version may behave differently.
 The package's own
-[npm quickstart](https://github.com/udibo/oauth2/blob/main/docs/quickstart.md#start-from-npm-no-account)
+[npm quickstart](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/quickstart.md#start-from-npm-no-account)
 walks a person through the same local start by hand; follow this skill's
 steps and versions rather than mixing the two.
 
@@ -117,7 +117,7 @@ Every path that builds the app starts the same way:
 
 - Node.js 24 or later is installed.
 - Create `package.json` and install three packages at exact versions:
-  `@udibo/oauth2` 0.52.0, `hono` 4.13.17 and `@hono/node-server` 2.1.6.
+  `@udibo/oauth2` 0.114.2, `hono` 4.13.17 and `@hono/node-server` 2.1.6.
 - Create four files: `app.ts` (the sign-in routes and a home page),
   `server.ts` (reads `.env` settings and listens on port 3000), `.env.example`
   (setting names, no secret) and `.gitignore` (keeps `.env` and
@@ -158,7 +158,7 @@ package and install the three packages:
 ```sh
 npm init -y
 npm pkg set type=module
-npm install --save-exact @udibo/oauth2@0.52.0 hono@4.13.17 @hono/node-server@2.1.6
+npm install --save-exact @udibo/oauth2@0.114.2 hono@4.13.17 @hono/node-server@2.1.6
 ```
 
 ## Step 3: Write the files
@@ -186,8 +186,8 @@ export function createApp(config: AppConfig): Hono {
       clientId: config.clientId,
       clientSecret: config.clientSecret,
       redirectUri: callback.href,
-      scope: "openid profile email",
     }),
+    scope: "openid profile email",
     sessionStore: new MemorySessionStore(),
     authRequestStorage: new MemoryAuthRequestStorageFactory(),
     cookie: { secure: callback.protocol === "https:" },
@@ -277,7 +277,7 @@ Ask the person to run this in a separate terminal of their own, inside the
 project directory, and to leave it running:
 
 ```sh
-npx --package=@udibo/oauth2@0.52.0 udibo-oauth2 idp dev --issuer http://127.0.0.1:9000 --port 9000
+npx --package=@udibo/oauth2@0.114.2 udibo-oauth2 idp dev --issuer http://127.0.0.1:9000 --port 9000
 ```
 
 Then ask them to open `.env` in their editor and set `AUTH_CLIENT_SECRET` to
@@ -383,12 +383,12 @@ skill from the same plugin or discovery index to plan the issuer. Check its
 target package version against the issuer’s lockfile and get approval for any
 version change. If you have only this skill, use the package guides below.
 
-- [Host authorization for your app](https://github.com/udibo/oauth2/blob/main/docs/guides/become-an-oauth-provider.md):
+- [Host authorization for your app](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/become-an-oauth-provider.md):
   the authorization server's services, endpoints, grants, consent, refresh
   and OpenID Connect.
-- [Add login](https://github.com/udibo/oauth2/blob/main/docs/guides/add-login.md):
+- [Add login](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/add-login.md):
   user and credential storage, sessions, mail and sign-in protections.
-- [Production deployment](https://github.com/udibo/oauth2/blob/main/docs/guides/production-deployment.md):
+- [Production deployment](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/production-deployment.md):
   running it for real users.
 
 The app in this project doesn't change when its authorization server does:
@@ -413,7 +413,7 @@ today, so the person can choose:
   format, held 24 hours and encrypted to a key the owner holds.
   Whether another provider accepts those hashes depends on that provider.
 - **Into an authorization server built on `@udibo/oauth2`.** The package's
-  [password migration guide](https://github.com/udibo/oauth2/blob/main/docs/guides/migrate-from-another-provider.md)
+  [password migration guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/migrate-from-another-provider.md)
   covers it: PBKDF2 hashes are checked by the built-in `pbkdf2Verifier`,
   bcrypt, argon2 and scrypt hashes by a verifier the person supplies, and
   each hash upgrades to the native format on the user's next sign-in.
@@ -432,8 +432,9 @@ don't make these changes without a plan they have approved:
   instance can't see the first one's sessions. `@udibo/oauth2/hono/bff` also
   exports `EncryptedCookieSessionStore` and
   `EncryptedCookieAuthRequestStorage`, and accepts a session store backed by a
-  shared database. The package's
-  [Use Udibo's identity service](https://www.udibo.com/docs/oauth2/guides/use-udibo)
+  shared database. Each encrypted cookie store takes a secret of its own and a
+  `keyContext`, such as the app's client ID or origin. The package's
+  [Use Udibo's identity service](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/use-udibo.md)
   guide covers the choice for the hosted path, and its production deployment
   guide for the person's own server.
 - The app must be served over HTTPS, with an `https://` callback URL
