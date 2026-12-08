@@ -3,8 +3,8 @@
     {
       "name": "udibo-oauth2",
       "package": "@udibo/oauth2",
-      "version": "0.99.2",
-      "integrity": "sha512-5FIciPm1liF2YUMZFDW7QIC+NS84dxwldUr8GfFM5cxNp57MmuNP9cRPhLP9HjUoRbzflPZnkAoZfxNQtWIGuw=="
+      "version": "0.114.2",
+      "integrity": "sha512-Hc1Xg57RgDD80Xkaxfidv2bVBdfrTQhaCtgfY3kLOpz1B2pgwTFHL65du5xOrnjCPFEdyhp06+7ZIx8ZRuEbVA=="
     }
   ]
 }

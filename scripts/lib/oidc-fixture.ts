@@ -17,15 +17,29 @@ function bannerComplete(stdout: string): boolean {
   return headers > 0 && (clients.match(/^ {4}access tokens: .*$/gm) ?? []).length === headers;
 }
 
-export function parseBanner(stdout: string): Banner {
+type BannerConfig = {
+  users?: { username: string; password: string }[];
+  clients?: { id: string; secret?: string }[];
+};
+
+const hidden = "(in the config file, not printed)";
+
+/** Read the dev provider banner; values it hides because they came from a config file are taken from `config`. */
+export function parseBanner(stdout: string, config: BannerConfig = {}): Banner {
   const issuer = /^Issuer: (\S+)/m.exec(stdout)?.[1] ?? "";
   const [usersPart = "", clientsPart = ""] = (stdout.split("\nUsers:\n")[1] ?? "").split("\nClients:\n");
-  const users = [...usersPart.matchAll(/^ {2}(\S+) {2}password: (\S+)/gm)].map((match) => ({ username: match[1] ?? "", password: match[2] ?? "" }));
+  const users = [...usersPart.matchAll(/^ {2}(\S+) {2}password: (\(in the config file, not printed\)|\S+)/gm)].map((match) => {
+    const username = match[1] ?? "";
+    const password = match[2] === hidden ? config.users?.find((user) => user.username === username)?.password : match[2];
+    return { username, password: password ?? "" };
+  });
   const clients = clientsPart.split(/\n(?= {2}\S)/).flatMap((chunk) => {
-    const header = /^ {2}(\S+) {2}(?:secret: (\S+)|public client)/.exec(chunk);
+    const header = /^ {2}(\S+) {2}(?:secret: (\(in the config file, not printed\)|\S+)|public client)/.exec(chunk);
     if (!header) return [];
+    const id = header[1] ?? "";
+    const secret = header[2] === hidden ? config.clients?.find((client) => client.id === id)?.secret : header[2];
     const uris = /redirect URIs: (.*)$/m.exec(chunk)?.[1] ?? "";
-    return [{ id: header[1] ?? "", secret: header[2], redirectUris: uris.split(", ") }];
+    return [{ id, secret, redirectUris: uris.split(", ") }];
   });
   return { issuer, users, clients };
 }
@@ -58,13 +72,18 @@ export class Browser {
   }
 
   async submitSignIn(page: Page, user: { username: string; password: string }): Promise<Page> {
-    const returnTo = (/name="return_to" value="([^"]*)"/.exec(page.body)?.[1] ?? "").replaceAll("&amp;", "&");
-    const action = /<form method="post" action="([^"]*)" id="sign-in-form">/.exec(page.body)?.[1];
-    if (action === undefined) throw new Error(`no sign-in form on ${page.url}:\n${page.body}`);
-    return this.#navigate(new URL(action, page.url).href, {
+    const form = /<form method="post" action="([^"]*)" id="sign-in-form">([\s\S]*?)<\/form>/.exec(page.body);
+    if (form === null) throw new Error(`no sign-in form on ${page.url}:\n${page.body}`);
+    const fields = new URLSearchParams();
+    for (const [, name = "", value = ""] of (form[2] ?? "").matchAll(/<input type="hidden" name="([^"]*)" value="([^"]*)">/g)) {
+      fields.set(name, value.replaceAll("&amp;", "&"));
+    }
+    fields.set("username", user.username);
+    fields.set("password", user.password);
+    return this.#navigate(new URL(form[1] ?? "", page.url).href, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ return_to: returnTo, username: user.username, password: user.password }),
+      body: fields,
     });
   }
 

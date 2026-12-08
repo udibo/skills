@@ -2,8 +2,8 @@
   "repository": "https://github.com/udibo/migrate-from-oauth2-server.git",
   "steps": {
     "step-0-upstream": "0a65980719fdc3e9d4400a0cdfaf88adddf2a954",
-    "step-1-udibo-package": "04cb43168861d61d27462cd5d4661774e6b2d8db",
-    "step-2-udibo-idp": "2651f6fb4415168a2d2aa664d03879e85da428e8",
-    "step-3-user-import": "37c2d254e5a7965d4e4ffe9890b0ed0a26b83297"
+    "step-1-udibo-package": "55a46b9cdfe44d1b7d55aa85e81596b3962154df",
+    "step-2-udibo-idp": "a599b5f1741aa7a4fd9b03f5b898272e56de1c09",
+    "step-3-user-import": "427fce09b596a193192d1b7ccf48f8c81c7129fc"
   }
 }

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js 22.12 or later. An Express app that issues and checks its own tokens with oauth2-server 3.x or @node-oauth/oauth2-server 5.x, directly or through express-oauth-server or @node-oauth/express-oauth-server.
 metadata:
   version: "0.2.0"
-  targets: "@udibo/oauth2@0.99.2, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
+  targets: "@udibo/oauth2@0.114.2, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
 
@@ -23,12 +23,12 @@ plan:
 
 Two tagged examples show every step. Use the one closer to the app's storage:
 
-- **PostgreSQL.** [`migrate-from-oauth2-server`](https://github.com/udibo/migrate-from-oauth2-server/blob/37c2d254e5a7965d4e4ffe9890b0ed0a26b83297/README.md)
+- **PostgreSQL.** [`migrate-from-oauth2-server`](https://github.com/udibo/migrate-from-oauth2-server/blob/427fce09b596a193192d1b7ccf48f8c81c7129fc/README.md)
   starts from `express-oauth-server`'s PostgreSQL example on `oauth2-server`
   3.x, migrates its tables and drops the password grant. Its
   [library replacement](https://github.com/udibo/migrate-from-oauth2-server/compare/step-0-upstream...step-1-udibo-package)
   and the [worked guide](https://www.udibo.com/docs/identity/migrate-from-oauth2-server).
-- **In memory.** [`migrate-from-node-oauth2-server`](https://github.com/udibo/migrate-from-node-oauth2-server/blob/c54013f713fcba68b3aef0957630287e2e1f7eff/README.md)
+- **In memory.** [`migrate-from-node-oauth2-server`](https://github.com/udibo/migrate-from-node-oauth2-server/blob/cbfc77ecb3754000824104628a1da87b228756aa/README.md)
   starts from the Node OAuth project's authorization-code example on
   `@node-oauth/oauth2-server` 5.x, with users, clients and tokens held in the
   process. Its
@@ -114,7 +114,7 @@ After approval, install the package at the tested version, using the
 project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.99.2
+npm install --save-exact @udibo/oauth2@0.114.2
 ```
 
 The authorize route needs a server-side session to carry the sign-in and
@@ -143,7 +143,7 @@ each service over it. The package splits the old model by job, and the server's
 `tokenGenerator`. Grants hold no services; register them by slot, such as
 `authorizationCode`, `refreshToken` and `clientCredentials`.
 
-| `oauth2-server` model function | `@udibo/oauth2` 0.99.2 |
+| `oauth2-server` model function | `@udibo/oauth2` 0.114.2 |
 | --- | --- |
 | `getClient(clientId, clientSecret)` | `ClientService` with `get(id)` and `getAuthenticated(id, secret)`. A confidential client authenticates only with its correct secret, compared in constant time; a public client only with none |
 | `getUser(username, password)` | `UserService` with `get(id)` and `getAuthenticated(username, password)`, used by the app's sign-in form. The password grant is not offered |
@@ -152,8 +152,8 @@ each service over it. The package splits the old model by job, and the server's
 | `getAccessToken(accessToken)` | `getToken(accessToken)` on the token store, returning nothing for a revoked token |
 | `getRefreshToken(refreshToken)` | `getRefreshToken(refreshToken)` for live tokens and `getRevokedRefreshToken(refreshToken)` for spent ones |
 | `revokeToken(token)` | `rotate(current, next)` for a refresh, and `revoke(value, tokenType)` for `POST /oauth/revoke` |
-| `saveAuthorizationCode`, `getAuthorizationCode` and `revokeAuthorizationCode` | `save`, `get` and `revoke(code)` on an authorization code service implementing `AuthorizationCodeServiceInterface`, with `generateCode` and `expiresAt` from `authorizationCodeServiceDefaults` |
-| `validateScope(user, client, scope)` | `acceptedScope(client, user, scope)` on the token policy, built over `defaultTokenPolicy`, answering `{ kind: "accept" }`, `{ kind: "grant", scope }` with a `BasicScope`, or `{ kind: "reject" }` |
+| `saveAuthorizationCode`, `getAuthorizationCode` and `revokeAuthorizationCode` | `save`, `get` and `revoke(code)` on an authorization code service implementing the package's `AuthorizationCodeService` interface, with `generateCode` and `expiresAt` from `authorizationCodeServiceDefaults` |
+| `validateScope(user, client, scope)` | `acceptedScope(client, user, scope)` on the token policy, built over `defaultTokenPolicy`, answering `{ kind: "accept" }`, `{ kind: "grant", scope }` with a `Scope`, or `{ kind: "reject" }` |
 | `generateAccessToken`, `generateRefreshToken` and `generateAuthorizationCode` | The token generator's `generateAccessToken` and `generateRefreshToken`, such as `opaqueTokenGenerator()`, and the code service's `generateCode` |
 | `verifyScope(token, scope)` | `protect(scope)` or `requireScope(scope)` on the resource server |
 | `new OAuthServer({ model })` with `authorize()` and `token()` | `ExpressAuthorizationServer` from `@udibo/oauth2/express/authorization-server`, its `routes()` mounted at `/oauth` before the body parsers |
@@ -168,7 +168,13 @@ revoked. `exchangeCode` keys the saved token on the presented code and answers
 `{ kind: "exchanged", token }`, `{ kind: "claimed" }` when the code was
 already spent, or `{ kind: "refused", error }`. Make `exchangeCode` and
 `rotate` atomic: a database transaction with a row lock, or a per-key lock in
-process memory. Use the examples' `model.js` at `step-1-udibo-package` as the
+process memory.
+
+Tokens, codes and client secrets reach the stores as `Secret` values, which
+print and serialize as `[REDACTED]`. Persist or hash each one's `expose()`
+text, never `String()` or a template string of it, and wrap a value read back
+in `new Secret(value)`. Lookup arguments such as `getToken(accessToken)` stay
+plain strings. Use the examples' `model.js` at `step-1-udibo-package` as the
 reference for each store. If the project uses Vitest, run the package's
 contract suites from `@udibo/oauth2/testing/contract` against the new
 services, as each example's `contract/stores.test.mjs` does.
@@ -188,10 +194,10 @@ A store in process memory starts empty, so stopping the old server ends every
 code, token and sign-in and there is nothing to migrate. A database needs a
 migration, written for the app's schema and rehearsed on a copy of the
 source database. The PostgreSQL example's
-[migration](https://github.com/udibo/migrate-from-oauth2-server/blob/04cb43168861d61d27462cd5d4661774e6b2d8db/migrations/001-udibo-oauth2.sql)
+[migration](https://github.com/udibo/migrate-from-oauth2-server/blob/55a46b9cdfe44d1b7d55aa85e81596b3962154df/migrations/001-udibo-oauth2.sql)
 adds grants, rotation families and PKCE columns, and replaces stored client
 secrets, tokens and codes with SHA-256 digests. Its
-[cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/37c2d254e5a7965d4e4ffe9890b0ed0a26b83297/README.md#the-cutover)
+[cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/427fce09b596a193192d1b7ccf48f8c81c7129fc/README.md#the-cutover)
 lists what stays valid. After such a migration, the old server cannot read
 the database, and rolling back means restoring the backup taken at cutover.
 
@@ -218,7 +224,7 @@ Tell the person about these differences before they approve, and test each:
   `acceptedScope` gives.
 - **Revocation, introspection and the metadata document are new endpoints.**
   Allow introspection only for a confidential client asking about its own
-  token.
+  token. A public client is refused there with 401 `invalid_client`.
 - **Codes in flight at the switch fail**, and their users sign in again.
 
 ### Verify Phase A
@@ -301,13 +307,13 @@ behind HTTPS, CSRF protection on the login form, and scope checks on the
 protected routes. Use the `udibo-oauth2` skill from the same plugin or
 discovery index for persistent stores and deployment. If you have only this
 skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/become-an-oauth-provider.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/become-an-oauth-provider.md)
 and its
-[hardening checklist](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/hardening-checklist.md).
+[hardening checklist](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/hardening-checklist.md).
 
 To split sign-in from the app, as Phase B does, run a separate issuer on the
 package. For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/run-a-local-identity-provider.md).
 Each example's step-3 tests start one on a free port.
 
 ### Migrating between authorization servers

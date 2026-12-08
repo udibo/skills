@@ -22,9 +22,9 @@ const COMMANDS = {
   nodeVersion: "node --version",
   init: "npm init -y",
   moduleType: "npm pkg set type=module",
-  install: "npm install --save-exact @udibo/oauth2@0.99.2 hono@4.13.17 @hono/node-server@2.1.6",
+  install: "npm install --save-exact @udibo/oauth2@0.114.2 hono@4.13.17 @hono/node-server@2.1.6",
   envFile: "cp .env.example .env",
-  provider: "npx --package=@udibo/oauth2@0.99.2 udibo-oauth2 idp dev --issuer http://127.0.0.1:9000 --port 9000",
+  provider: "npx --package=@udibo/oauth2@0.114.2 udibo-oauth2 idp dev --issuer http://127.0.0.1:9000 --port 9000",
   app: "node --env-file=.env server.ts",
   hostedApp: "node --env-file=.env server.ts",
 };

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js 22.12 or later. A React 19 single-page app using React DOM 19 that signs in with @auth0/auth0-react and calls an API that checks Auth0 access tokens.
 metadata:
   version: "0.2.0"
-  targets: "@udibo/oauth2@0.99.2, udibo:identity@1"
+  targets: "@udibo/oauth2@0.114.2, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
 ---
@@ -103,7 +103,7 @@ After approval, install the package at the tested version and remove the
 Auth0 React SDK, using the project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.99.2
+npm install --save-exact @udibo/oauth2@0.114.2
 ```
 
 ```sh
@@ -138,13 +138,13 @@ export function createClient({ issuer, clientId, audience }) {
 
 Then replace each use of the Auth0 SDK:
 
-| `@auth0/auth0-react` | `@udibo/oauth2` 0.99.2 |
+| `@auth0/auth0-react` | `@udibo/oauth2` 0.114.2 |
 | --- | --- |
 | `Auth0Provider` with `domain`, `clientId` and `authorizationParams` | `OAuth2Provider` from `@udibo/oauth2/react`, given the client from `src/auth.js` |
 | The SDK completing sign-in on the page Auth0 returns to | `OAuth2Callback`, rendered by the callback route when the URL carries `state` with `code` or `error`; pass `onNavigate` to the app's router |
 | `useAuth0()` | `useOAuth2()` for `user`, `isAuthenticated`, `isLoading`, `error`, `login` and `logout` |
 | `withAuthenticationRequired(Component)` | `RequireAuth` around the component, with a `fallback` |
-| `getAccessTokenSilently()` | `useDirectClient().getAccessToken()` |
+| `getAccessTokenSilently()` | `useDirectClient().getAccessToken()`, which returns a `Secret`: send `token.expose()` in the `Authorization` header |
 | `loginWithPopup()` and `getAccessTokenWithPopup()` | A redirect sign-in that returns to the page: `login({ returnTo })` |
 | `logout({ logoutParams: { returnTo } })` | `logout({ returnTo })` |
 | Settings for the Auth0 domain, client ID and audience | Settings for the issuer URL, client ID and audience, read by the app and the API |
@@ -170,7 +170,7 @@ Tell the person about these differences before they approve, and test each:
   and reads the ID token returned by its own code exchange.
 
 Leave the API on its current token check in Phase A, changing only how it
-reads the issuer setting. Version 0.99.2's `JwksTokenReader` requires a token
+reads the issuer setting. Version 0.114.2's `JwksTokenReader` requires a token
 identifier claim, which access tokens in Auth0's default token profile do not
 carry, so moving the API waits for Phase B.
 
@@ -262,7 +262,7 @@ an imported user can sign in. Keep the export and generated files private.
 ### Your own authorization server
 
 For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/run-a-local-identity-provider.md).
 The person starts it in their own terminal. It answers CORS for the
 origins of its clients' redirect URIs and for the origins listed in its
 configuration's `corsOrigins`, so add the app's origin, port included, when it
@@ -274,9 +274,9 @@ client's `postLogoutRedirectUris`. The provider and its seeded users are disposa
 For an issuer the person will operate, use the `udibo-oauth2` skill from the
 same plugin or discovery index to plan client registration, persistent stores
 and deployment. If you have only this skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/become-an-oauth-provider.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/become-an-oauth-provider.md)
 and its
-[password migration guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/migrate-from-another-provider.md).
+[password migration guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/migrate-from-another-provider.md).
 Imported password hashes need a verifier for their format. The package ships
 one for PBKDF2, and the person supplies one for any other format.
 

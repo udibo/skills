@@ -19,7 +19,7 @@
     "@anthropic-ai/claude-code": "2.1.325",
     "@hono/node-server": "2.1.6",
     "@types/node": "26.6.5",
-    "@udibo/oauth2": "0.99.2",
+    "@udibo/oauth2": "0.114.2",
     "ajv": "8.20.0",
     "express-session": "1.19.0",
     "hono": "4.13.17",

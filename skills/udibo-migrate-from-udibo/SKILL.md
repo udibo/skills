@@ -4,7 +4,7 @@ description: Plan and rehearse moving a hosted Udibo tenant's identity data to a
 license: MIT
 metadata:
   version: "0.1.1"
-  targets: "@udibo/oauth2@0.99.2, udibo:identity@1"
+  targets: "@udibo/oauth2@0.114.2, udibo:identity@1"
   moves-users: "off-udibo"
 ---
 

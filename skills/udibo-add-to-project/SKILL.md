@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js 24 or later with a server-side application. The worked integration uses Hono. The React Router path uses its existing Hono host.
 metadata:
   version: "0.2.0"
-  targets: "@udibo/oauth2@0.99.2, hono@4.13.17"
+  targets: "@udibo/oauth2@0.114.2, hono@4.13.17"
 ---
 
 # Add sign-in to an existing application
@@ -74,7 +74,7 @@ separate plan and approval.
 
 ## Add the integration on the server
 
-After approval, add `@udibo/oauth2` at the tested version 0.99.2 using
+After approval, add `@udibo/oauth2` at the tested version 0.114.2 using
 the project's package manager and update its lockfile. If the project already uses another version,
 check its installed exports before adapting this example. Preserve the
 current app, routes, data and session infrastructure.
@@ -85,7 +85,7 @@ under the unused prefix `/pilot-auth` before any catch-all. Register the
 exact callback URL (the pilot's configured origin plus
 `/pilot-auth/callback`) with the current issuer before enabling the route. Keep the original routes,
 cookie and support sessions working during rollout. The pilot uses its own
-session cookie. Version 0.99.2 still uses a fixed base name for its transient
+session cookie. Version 0.114.2 still uses a fixed base name for its transient
 login-state cookie. If the old integration uses that cookie too, use a separate
 pilot hostname with isolated host-only cookies and its own registered callback
 before running both flows concurrently. Use the issuer
@@ -159,7 +159,7 @@ hosted issuer on the person's behalf.
 ### Your own authorization server
 
 For a no-account local trial, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/run-a-local-identity-provider.md).
 The person starts it in their own terminal and enters its development
 settings privately. Match the callback to the registered local client.
 The provider and its seeded users are disposable. For an issuer the person
@@ -167,8 +167,8 @@ will operate, use the `udibo-oauth2` skill from the same plugin or discovery
 index to plan client registration, persistent stores and deployment. Check
 its target package version against the issuer’s lockfile and get approval
 for any version change. If you have only this skill, use the package’s
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/become-an-oauth-provider.md)
-and the [production deployment guide](https://github.com/udibo/oauth2/blob/0.99.2/typescript/docs/guides/production-deployment.md).
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/become-an-oauth-provider.md)
+and the [production deployment guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/production-deployment.md).
 
 ### Migrating between authorization servers
 

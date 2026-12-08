@@ -33,12 +33,13 @@ export async function replayExistingProject(files: FileBlock[], framework: strin
   assert.equal(await readFile(entry, "utf8"), original);
 
   const callback = "http://localhost:3000/pilot-auth/callback";
-  await writeFile(path.join(project.path, "idp.json"), JSON.stringify({
+  const idpConfig = {
     clients: [{ id: "fixture-client", secret: "development-only", redirectUris: [callback], grants: ["authorization_code", "refresh_token"] }],
     users: [{ id: "fixture-person", username: "fixture", password: "development-only", claims: { name: "Fixture Person" } }],
-  }));
+  };
+  await writeFile(path.join(project.path, "idp.json"), JSON.stringify(idpConfig));
   await using provider = await startProvider(project.path, ["idp", "dev", "--port", "0", "--config", "idp.json"]);
-  const { issuer, clients, users } = parseBanner(provider.stdout());
+  const { issuer, clients, users } = parseBanner(provider.stdout(), idpConfig);
   const client = clients.find((value) => value.secret && value.redirectUris.includes(callback));
   const user = users[0];
   if (!client?.secret || !user) throw new Error("Missing local development client or user");

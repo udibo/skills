@@ -2,9 +2,9 @@
   "repository": "https://github.com/udibo/migrate-from-auth0-react.git",
   "steps": {
     "step-0-upstream": "d45d6c5a59f095ab0759b38fa09b8aabf5643715",
-    "step-1-udibo-package": "5550e4875da038f1e3d3723caa81621b85f6d5ae",
-    "step-2-udibo-idp": "3690d02b7359530d2bb27a6d9488c9710d55e39f",
-    "step-3-user-import": "9b198881332de5381dc1b612f3ade54865d584a5",
-    "step-4-password-migration": "339793ef4fb9b13633e7bb219b9e6102c1512f08"
+    "step-1-udibo-package": "6be969cc7082389415bba08b946795915c96391d",
+    "step-2-udibo-idp": "441626f9cbf041487fc26ad88641d0e9b3f3d157",
+    "step-3-user-import": "5e6a7e451b740fd983546eb4848400fed4ac1446",
+    "step-4-password-migration": "a3c296ee2b4c2984316d3c6c146b18c8b032c043"
   }
 }

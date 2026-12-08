@@ -176,8 +176,8 @@ importers:
         specifier: 26.6.5
         version: 26.6.5
       '@udibo/oauth2':
-        specifier: 0.99.2
-        version: 0.99.2(hono@4.13.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.6(@types/node@26.6.5)(yaml@2.9.1)))
+        specifier: 0.114.2
+        version: 0.114.2(hono@4.13.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.6(@types/node@26.6.5)(yaml@2.9.1)))
       ajv:
         specifier: 8.20.0
         version: 8.20.0
@@ -589,8 +589,8 @@ packages:
     resolution: {integrity: sha512-JJ9rj2wu+mS4RBBs9DLe7HpTbNnnMdegew01br+UBIhNJZvcuEV3iq8WgIzydRS94LxrT3sNkM8nSzms2lHYLg==}
     engines: {node: '>=22'}
 
-  '@udibo/oauth2@0.99.2':
-    resolution: {integrity: sha512-5FIciPm1liF2YUMZFDW7QIC+NS84dxwldUr8GfFM5cxNp57MmuNP9cRPhLP9HjUoRbzflPZnkAoZfxNQtWIGuw==}
+  '@udibo/oauth2@0.114.2':
+    resolution: {integrity: sha512-Hc1Xg57RgDD80Xkaxfidv2bVBdfrTQhaCtgfY3kLOpz1B2pgwTFHL65du5xOrnjCPFEdyhp06+7ZIx8ZRuEbVA==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -1335,7 +1335,7 @@ snapshots:
 
   '@udibo/http-error@0.13.0': {}
 
-  '@udibo/oauth2@0.99.2(hono@4.13.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.6(@types/node@26.6.5)(yaml@2.9.1)))':
+  '@udibo/oauth2@0.114.2(hono@4.13.17)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.0.5(@types/node@26.6.5)(vite@8.3.6(@types/node@26.6.5)(yaml@2.9.1)))':
     dependencies:
       '@hono/node-server': 2.1.6(hono@4.13.17)
       '@simplewebauthn/server': 14.1.0

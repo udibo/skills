@@ -450,7 +450,7 @@ against its reviewed commit in `test/fixtures/migration-examples/<example>.json`
 and checks out the package-adoption step. Pass a different empty directory
 after the example's name to keep an existing checkout. Sibling worktrees hold
 the steps the replay installs. Each example step pins the skill's
-`@udibo/oauth2` 0.99.2 target, so the worktrees install their own lockfiles. A replay can read
+`@udibo/oauth2` 0.114.2 target, so the worktrees install their own lockfiles. A replay can read
 any pinned file with `git show <step-tag>:<path>` and compare two steps with
 `git diff <first-tag> <second-tag>` in that checkout.
 
@@ -460,7 +460,7 @@ For the Auth0 React example, CI installs its own `package-lock.json` in
 Playwright CLI. It runs the example's profile sign-in check against its
 synthetic local provider. Those preparation steps supply the SPA, API and
 browser dependencies for offline replays. The sibling `auth0-react-skill-target`
-checkout holds the same step, with the skill's 0.99.2 target, as a separate
+checkout holds the same step, with the skill's 0.114.2 target, as a separate
 install for the replay. CI runs the same sign-in check on both in a Linux
 network namespace with only loopback available. `sh
 scripts/with-loopback-only.sh <command> ...` runs the command as the original
@@ -477,7 +477,7 @@ The oauth2-server replay covers both of its examples: `oauth2-server`
 and `node-oauth2-server-step-3` worktrees from their own lockfiles. For
 each example, the replay applies the step 0–1 source edits to the upstream
 app, runs the skill's removal command against the adoption lockfile and runs
-the adoption step's suite on 0.99.2. It then runs the skill's rehearsal
+the adoption step's suite on 0.114.2. It then runs the skill's rehearsal
 commands at the import step, offline from the npm cache: install, database
 setup, the suite with its local identity provider, the user export and, for
 PostgreSQL, retiring the users table. It starts PostgreSQL from the runner's
