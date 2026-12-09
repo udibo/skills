@@ -232,10 +232,13 @@ change. Follow [the integration guide](https://www.udibo.com/docs/identity/get-s
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
-Users arrive through a coordinated import that Udibo runs with the tenant's
-owner; [the migration guide](https://www.udibo.com/docs/identity/migrate)
-describes it. Prepare the import records from the Auth0 export and leave the
-import itself to the person and Udibo.
+Prepare the import records from the Auth0 export. The import itself is the
+person's step: an owner of the tenant uploads the file in the dashboard under
+Users, Import users, reviews the preview of every record and confirms it, as
+[the user import guide](https://www.udibo.com/docs/identity/user-import#import-from-the-dashboard)
+describes. You never run any part of an import, upload and status included.
+Ask the person to tell you the imported, skipped and refused counts the
+preview shows.
 
 For a rehearsal, use the example at `step-3-user-import`. In that checkout,
 convert a synthetic Auth0 export to passwordless records:
@@ -245,7 +248,7 @@ npm run auth0-to-udibo -- users.json plain.ndjson
 ```
 
 Both converters write blocked users' profiles and omit their Auth0 block.
-Exclude accounts that must stay blocked before sending the import file,
+Exclude accounts that must stay blocked before the person uploads the file,
 unless the owner has arranged an equivalent block at the destination.
 
 If the owner chose remote password verification, use
@@ -256,8 +259,9 @@ connection in the shell variable `AUTH0_DATABASE_CONNECTION`:
 npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.json remote.ndjson
 ```
 
-This writes a marker for eligible accounts. A tenant rehearsal checks whether
-an imported user can sign in. Keep the export and generated files private.
+This writes a marker for eligible accounts. Hand the file to the person to
+upload, as above. A tenant rehearsal checks whether an imported user can sign
+in. Keep the export and generated files private.
 
 ### Your own authorization server
 

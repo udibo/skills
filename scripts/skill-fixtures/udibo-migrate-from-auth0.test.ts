@@ -157,6 +157,19 @@ test("the adopted SPA signs in, changes issuer and returns to the original setti
   await checkBrowser(dir, "signing in shows|the API accepts the access token");
 }, 390_000);
 
+test("the hosted path leaves the import to the person after the records are prepared", () => {
+  const text = markdown.replace(/\s+/g, " ");
+  const hosted = text.slice(text.indexOf("### Hosted path: connect a tenant"), text.indexOf("### Your own authorization server"));
+  const personStep = hosted.indexOf("The import itself is the person's step");
+  expect(personStep).toBeGreaterThan(-1);
+  expect(hosted).toContain("You never run any part of an import, upload and status included.");
+  expect(hosted.indexOf("npm run auth0-to-udibo -- users.json plain.ndjson")).toBeGreaterThan(personStep);
+  expect(hosted.indexOf("Hand the file to the person to upload")).toBeGreaterThan(
+    hosted.indexOf("npm run auth0-to-udibo -- --remote-password"),
+  );
+  expect(hosted).not.toMatch(/Udibo runs|coordinated import/);
+});
+
 test("the tagged converters prepare passwordless and optional remote-password records", async () => {
   await using project = await fixtureProject(root);
   const dir = project.path;
