@@ -21,6 +21,7 @@ and the skill then follows the person's choice. The
 | [`udibo-start-project`](skills/udibo-start-project/SKILL.md) | Starts a new Hono web app with sign-in through `@udibo/oauth2`, either on a hosted Udibo Identity tenant the person creates or on an authorization server they run, starting on the package's local development identity provider with no account needed. |
 | [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Integrates sign-in into an existing Hono application or React Router app on Hono. When the app already has an issuer, it keeps that issuer for the first phase. |
 | [`udibo-migrate-from-auth0`](skills/udibo-migrate-from-auth0/SKILL.md) | Moves a React single-page app from the Auth0 React SDK to `@udibo/oauth2` in two phases: first the package against Auth0, then, under a separate approved plan, a new issuer and the users. |
+| [`udibo-migrate-from-oauth2-server`](skills/udibo-migrate-from-oauth2-server/SKILL.md) | Moves an Express authorization server from `oauth2-server` 3.x or `@node-oauth/oauth2-server` 5.x to `@udibo/oauth2` in two phases: first the package on the same server, then, under a separate approved plan, a new issuer and the users. |
 | [`udibo-migrate-from-udibo`](skills/udibo-migrate-from-udibo/SKILL.md) | Plans and rehearses moving a hosted tenant to a different authorization server, including password continuity, a pilot and rollback. |
 | [`udibo-oauth2`](plugins/udibo/skills/udibo-oauth2/SKILL.md) | Runs a local authorization server, connects a server-side client, or protects an API with the installed `@udibo/oauth2` package. |
 
@@ -431,7 +432,9 @@ secrets and no model calls, so a skill whose steps stop working fails CI.
   `devDependency` of this repository at exactly the pinned version and be
   named in the skill's `metadata.targets`. That is how the replay tests the
   versions the skill gives, and pnpm's three-day release-age gate
-  (`pnpm-workspace.yaml`) then also applies to them. File blocks must stay
+  (`pnpm-workspace.yaml`) then also applies to them. Udibo's own `@udibo/*`
+  packages are exempt from the gate, as in Udibo's other repositories, so a
+  skill can move to a package release the day it is published. File blocks must stay
   inside the project, and every skill must have a replay in
   `scripts/skill-fixtures/<name>.test.ts`.
 - **A replay** (`scripts/skill-fixtures/<name>.test.ts`) lists every command
@@ -448,29 +451,49 @@ secrets and no model calls, so a skill whose steps stop working fails CI.
   each test (SIGTERM, then SIGKILL), and exits on its own when the test
   process dies. `scripts/lib/fixture.ts` holds the shared pieces.
 
-For the Auth0 React migration, run `node scripts/prepare-migration-example.ts`
-from the skills repository. It clones the public example into a fresh
-`.cache/migration-examples/auth0-react` directory, checks all five step tags
-against their reviewed commits and checks out the package-adoption step. Pass
-a different empty directory to keep an existing checkout. A replay can read
+A migration skill's replay works on its public example repository. Run
+`node scripts/prepare-migration-example.ts <example>` from the skills
+repository, where `<example>` is `auth0-react` (the default),
+`oauth2-server` or `node-oauth2-server`. It clones the example into a fresh
+`.cache/migration-examples/<example>` directory, checks every step tag
+against its reviewed commit in `test/fixtures/migration-examples/<example>.json`
+and checks out the package-adoption step. Pass a different empty directory
+after the example's name to keep an existing checkout. Sibling worktrees hold
+the steps the replay installs. Each example step pins the skill's
+`@udibo/oauth2` 0.114.2 target, so the worktrees install their own lockfiles. A replay can read
 any pinned file with `git show <step-tag>:<path>` and compare two steps with
 `git diff <first-tag> <second-tag>` in that checkout.
 
-CI installs the example's own `package-lock.json` there with `npm ci
+For the Auth0 React example, CI installs its own `package-lock.json` in
+`.cache/migration-examples/auth0-react` with `npm ci
 --ignore-scripts --no-audit --no-fund` and installs Chromium with the locked
 Playwright CLI. It runs the example's profile sign-in check against its
 synthetic local provider. Those preparation steps supply the SPA, API and
-browser dependencies for offline replays. The example's historical package
-version (0.51.0) is the baseline. The sibling `auth0-react-skill-target`
-checkout uses the same step with a reviewed lockfile patch for the skill's
-0.52.0 target. CI runs the same sign-in check on both in a Linux network
-namespace with only loopback available. `sh scripts/with-loopback-only.sh
-<command> ...` runs the command as the original user there. Both versions use
-the example's local proxy. The Auth0 skill replay checks the two approval
+browser dependencies for offline replays. The sibling `auth0-react-skill-target`
+checkout holds the same step, with the skill's 0.114.2 target, as a separate
+install for the replay. CI runs the same sign-in check on both in a Linux
+network namespace with only loopback available. `sh
+scripts/with-loopback-only.sh <command> ...` runs the command as the original
+user there. The local provider answers CORS for the app's origin itself. The Auth0 skill replay checks the two approval
 instructions, applies the step 0–1 edits with the skill's client module, and
 drives the app through sign-in, an issuer switch and rollback. It also runs the
 step 3 and 4 converters on synthetic records. A tenant owner verifies live
 sessions and the first sign-in of an imported account separately.
+
+The oauth2-server replay covers both of its examples: `oauth2-server`
+(PostgreSQL, `oauth2-server` 3.x) and `node-oauth2-server` (in memory,
+`@node-oauth/oauth2-server` 5.x). CI installs each example's
+`oauth2-server-step-1`, `oauth2-server-step-3`, `node-oauth2-server-step-1`
+and `node-oauth2-server-step-3` worktrees from their own lockfiles. For
+each example, the replay applies the step 0–1 source edits to the upstream
+app, runs the skill's removal command against the adoption lockfile and runs
+the adoption step's suite on 0.114.2. It then runs the skill's rehearsal
+commands at the import step, offline from the npm cache: install, database
+setup, the suite with its local identity provider, the user export and, for
+PostgreSQL, retiring the users table. It starts PostgreSQL from the runner's
+preinstalled binaries (`/usr/lib/postgresql/<version>/bin`, or `PG_BIN`) on a
+socket in a temporary directory, so it runs in the loopback-only namespace.
+PostgreSQL refuses to start as root, so run it as an ordinary user.
 
 ### Evaluate a model on the new-project skill
 

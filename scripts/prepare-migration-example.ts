@@ -2,20 +2,54 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import example from "../test/fixtures/migration-examples/auth0-react.json" with { type: "json" };
+import auth0React from "../test/fixtures/migration-examples/auth0-react.json" with { type: "json" };
+import nodeOauth2Server from "../test/fixtures/migration-examples/node-oauth2-server.json" with { type: "json" };
+import oauth2Server from "../test/fixtures/migration-examples/oauth2-server.json" with { type: "json" };
 
-const destination = path.resolve(process.argv[2] ?? ".cache/migration-examples/auth0-react");
+type Example = {
+  manifest: { repository: string; steps: Record<string, string> };
+  checkout: string;
+  targets: { suffix: string; step: string }[];
+};
+
+const EXAMPLES: Record<string, Example> = {
+  "auth0-react": {
+    manifest: auth0React,
+    checkout: "step-1-udibo-package",
+    targets: [{ suffix: "-skill-target", step: "step-1-udibo-package" }],
+  },
+  "oauth2-server": {
+    manifest: oauth2Server,
+    checkout: "step-1-udibo-package",
+    targets: [
+      { suffix: "-step-1", step: "step-1-udibo-package" },
+      { suffix: "-step-3", step: "step-3-user-import" },
+    ],
+  },
+  "node-oauth2-server": {
+    manifest: nodeOauth2Server,
+    checkout: "step-1-udibo-package",
+    targets: [
+      { suffix: "-step-1", step: "step-1-udibo-package" },
+      { suffix: "-step-3", step: "step-3-user-import" },
+    ],
+  },
+};
+
+const name = process.argv[2] ?? "auth0-react";
+const example = EXAMPLES[name];
+if (!example) throw new Error(`unknown example "${name}"; use one of ${Object.keys(EXAMPLES).join(", ")}`);
+const destination = path.resolve(process.argv[3] ?? `.cache/migration-examples/${name}`);
 mkdirSync(path.dirname(destination), { recursive: true });
-execFileSync("git", ["clone", "--no-checkout", "--", example.repository, destination], { stdio: "inherit" });
-for (const [tag, expected] of Object.entries(example.steps)) {
+execFileSync("git", ["clone", "--no-checkout", "--", example.manifest.repository, destination], { stdio: "inherit" });
+for (const [tag, expected] of Object.entries(example.manifest.steps)) {
   const actual = execFileSync("git", ["rev-parse", "--verify", `refs/tags/${tag}^{commit}`], {
     cwd: destination, encoding: "utf8",
   }).trim();
   if (actual !== expected) throw new Error(`${tag}: expected ${expected}, found ${actual}`);
 }
-const adoption = example.steps["step-1-udibo-package"];
-const target = destination + "-skill-target";
-const patch = path.resolve(import.meta.dirname, "../test/fixtures/migration-examples/auth0-react-oauth2-0.52.0.patch");
-execFileSync("git", ["-C", destination, "checkout", "--detach", adoption], { stdio: "inherit" });
-execFileSync("git", ["-C", destination, "worktree", "add", "--detach", target, adoption], { stdio: "inherit" });
-execFileSync("git", ["-C", target, "apply", "--", patch], { stdio: "inherit" });
+execFileSync("git", ["-C", destination, "checkout", "--detach", example.manifest.steps[example.checkout]!], { stdio: "inherit" });
+for (const { suffix, step } of example.targets) {
+  const target = destination + suffix;
+  execFileSync("git", ["-C", destination, "worktree", "add", "--detach", target, example.manifest.steps[step]!], { stdio: "inherit" });
+}

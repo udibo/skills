@@ -3,8 +3,8 @@ name: udibo-migrate-from-udibo
 description: Plan and rehearse moving a hosted Udibo tenant's identity data to a different authorization server. Use when a tenant owner is leaving Udibo and needs account mapping, a sign-in pilot, cutover and rollback. Includes a local destination on @udibo/oauth2.
 license: MIT
 metadata:
-  version: "0.1.0"
-  targets: "@udibo/oauth2@0.52.0, udibo:identity@1"
+  version: "0.1.1"
+  targets: "@udibo/oauth2@0.114.2, udibo:identity@1"
   moves-users: "off-udibo"
 ---
 
@@ -100,7 +100,8 @@ and deleted accounts ineligible regardless of credential presence.
 
 The destination's existing identity store supplies `getLegacyCredential`,
 `replaceCredential` and `clearLegacyCredential`. Implement replacement as
-an atomic compare-and-set against the current native credential so a
+an atomic compare-and-set against the current native credential and, for an
+imported-password upgrade, the legacy hash the service verified, so a
 concurrent password reset wins. Retain the destination's existing MFA,
 verification, lockout and session policies when adding the legacy verifier.
 

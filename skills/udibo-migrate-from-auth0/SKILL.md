@@ -4,8 +4,8 @@ description: Move a React single-page app from the Auth0 React SDK to @udibo/oau
 license: MIT
 compatibility: Node.js 22.12 or later. A React 19 single-page app using React DOM 19 that signs in with @auth0/auth0-react and calls an API that checks Auth0 access tokens.
 metadata:
-  version: "0.1.0"
-  targets: "@udibo/oauth2@0.52.0, udibo:identity@1"
+  version: "0.2.0"
+  targets: "@udibo/oauth2@0.114.2, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
 ---
@@ -103,7 +103,7 @@ After approval, install the package at the tested version and remove the
 Auth0 React SDK, using the project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.52.0
+npm install --save-exact @udibo/oauth2@0.114.2
 ```
 
 ```sh
@@ -113,56 +113,38 @@ npm uninstall @auth0/auth0-react
 Create the client module. It builds a public client with PKCE and `state`,
 holds a pending sign-in in `sessionStorage` and keeps tokens in memory. Auth0
 issues a JWT access token for an API only when the sign-in names the API as
-`audience`. `DirectClient` in version 0.52.0 has no option for a
-default authorization parameter, so the module adds it in a subclass.
+`audience`, so the module sets it in `DirectClient`'s `authorizationParams`,
+which every sign-in carries.
 
 ```js title="src/auth.js"
 import { DirectClient } from "@udibo/oauth2/client";
 
 /**
- * A DirectClient that asks for `audience` on every sign-in, as Auth0 needs to
- * issue a JWT access token for the API. DirectClient has no option for a
- * default authorize parameter, and RequireAuth and useOAuth2().login pass only
- * `returnTo`, so the parameter is added here (udibo/oauth2#189).
- */
-class AudienceClient extends DirectClient {
-  #audience;
-
-  constructor({ audience, ...options }) {
-    super(options);
-    this.#audience = audience;
-  }
-
-  login(options = {}) {
-    const extraParams = this.#audience ? { audience: this.#audience, ...options.extraParams } : options.extraParams;
-    return super.login({ ...options, extraParams });
-  }
-}
-
-/**
  * The app's OAuth2 client: a public client (no secret) in the browser, with
- * PKCE, pending sign-ins in sessionStorage and tokens in memory.
+ * PKCE, pending sign-ins in sessionStorage and tokens in memory. `audience`,
+ * when set, goes on every sign-in, as Auth0 needs it to issue a JWT access
+ * token for the API.
  */
 export function createClient({ issuer, clientId, audience }) {
-  return new AudienceClient({
+  return new DirectClient({
     issuer,
     clientId,
-    audience,
     redirectUri: window.location.origin,
     scope: "openid profile email",
+    ...(audience ? { authorizationParams: { audience } } : {}),
   });
 }
 ```
 
 Then replace each use of the Auth0 SDK:
 
-| `@auth0/auth0-react` | `@udibo/oauth2` 0.52.0 |
+| `@auth0/auth0-react` | `@udibo/oauth2` 0.114.2 |
 | --- | --- |
 | `Auth0Provider` with `domain`, `clientId` and `authorizationParams` | `OAuth2Provider` from `@udibo/oauth2/react`, given the client from `src/auth.js` |
 | The SDK completing sign-in on the page Auth0 returns to | `OAuth2Callback`, rendered by the callback route when the URL carries `state` with `code` or `error`; pass `onNavigate` to the app's router |
 | `useAuth0()` | `useOAuth2()` for `user`, `isAuthenticated`, `isLoading`, `error`, `login` and `logout` |
 | `withAuthenticationRequired(Component)` | `RequireAuth` around the component, with a `fallback` |
-| `getAccessTokenSilently()` | `useDirectClient().getAccessToken()` |
+| `getAccessTokenSilently()` | `useDirectClient().getAccessToken()`, which returns a `Secret`: send `token.expose()` in the `Authorization` header |
 | `loginWithPopup()` and `getAccessTokenWithPopup()` | A redirect sign-in that returns to the page: `login({ returnTo })` |
 | `logout({ logoutParams: { returnTo } })` | `logout({ returnTo })` |
 | Settings for the Auth0 domain, client ID and audience | Settings for the issuer URL, client ID and audience, read by the app and the API |
@@ -188,7 +170,7 @@ Tell the person about these differences before they approve, and test each:
   and reads the ID token returned by its own code exchange.
 
 Leave the API on its current token check in Phase A, changing only how it
-reads the issuer setting. Version 0.52.0's `JwksTokenReader` requires a token
+reads the issuer setting. Version 0.114.2's `JwksTokenReader` requires a token
 identifier claim, which access tokens in Auth0's default token profile do not
 carry, so moving the API waits for Phase B.
 
@@ -284,18 +266,21 @@ in. Keep the export and generated files private.
 ### Your own authorization server
 
 For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/main/docs/guides/run-a-local-identity-provider.md).
-The person starts it in their own terminal. It sends no CORS headers in
-version 0.52.0, so a single-page app on another origin reaches it through a
-development proxy that adds them; the example repository's browser tests
-include one. The provider and its seeded users are disposable.
+[development identity provider](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/run-a-local-identity-provider.md).
+The person starts it in their own terminal. It answers CORS for the
+origins of its clients' redirect URIs and for the origins listed in its
+configuration's `corsOrigins`, so add the app's origin, port included, when it
+differs. It advertises an end-session endpoint, so sign-out ends its session
+too; it accepts a `post_logout_redirect_uri` only when it exactly matches one
+the client registered, so register the app's origin, port included, in the
+client's `postLogoutRedirectUris`. The provider and its seeded users are disposable.
 
 For an issuer the person will operate, use the `udibo-oauth2` skill from the
 same plugin or discovery index to plan client registration, persistent stores
 and deployment. If you have only this skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/main/docs/guides/become-an-oauth-provider.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/become-an-oauth-provider.md)
 and its
-[password migration guide](https://github.com/udibo/oauth2/blob/main/docs/guides/migrate-from-another-provider.md).
+[password migration guide](https://github.com/udibo/oauth2/blob/0.114.2/typescript/docs/guides/migrate-from-another-provider.md).
 Imported password hashes need a verifier for their format. The package ships
 one for PBKDF2, and the person supplies one for any other format.
 

@@ -17,7 +17,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,11 +38,17 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - run: pnpm install --frozen-lockfile
       - run: node scripts/fetch-external.ts
-      - run: node scripts/prepare-migration-example.ts
-      - name: Prepare locked dependencies for the tagged example and the skill target
+      - name: Prepare the pinned migration examples
         run: |
-          npm ci --prefix .cache/migration-examples/auth0-react --ignore-scripts --no-audit --no-fund
-          npm ci --prefix .cache/migration-examples/auth0-react-skill-target --ignore-scripts --no-audit --no-fund
+          for example in auth0-react oauth2-server node-oauth2-server; do
+            node scripts/prepare-migration-example.ts "$example"
+          done
+      - name: Prepare locked dependencies for the tagged examples and the skill targets
+        run: |
+          for project in auth0-react auth0-react-skill-target oauth2-server-step-1 oauth2-server-step-3 \
+            node-oauth2-server-step-1 node-oauth2-server-step-3; do
+            npm ci --prefix ".cache/migration-examples/$project" --ignore-scripts --no-audit --no-fund
+          done
       - run: npm exec --offline -- playwright install --with-deps chromium
         working-directory: .cache/migration-examples/auth0-react
       - name: Sign in through the local provider with both package versions
@@ -53,9 +59,13 @@ jobs:
               --workers=1 --grep "signing in shows the user's profile" --forbid-only
           done
       - run: pnpm check
-      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
+      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts --exclude scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts
       - name: Replay both Auth0 migration phases with loopback only
         run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
+      # The replay starts its own PostgreSQL from the runner's preinstalled
+      # binaries, on a socket in a temporary directory.
+      - name: Replay both oauth2-server migration phases with loopback only
+        run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts
       - run: pnpm build
       - run: node scripts/check.ts --dist dist
       - run: node node_modules/@anthropic-ai/claude-code/cli-wrapper.cjs plugin validate .
