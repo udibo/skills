@@ -47,7 +47,7 @@ test.each(CHANNELS)("project skills use the package skill from the same %s distr
     const ownServer = markdown.split(/^#{2,3} Your own authorization server$/m)[1]?.split(/^#{2,3} /m)[0];
     expect(ownServer).toContain("`udibo-oauth2`");
     expect(ownServer).not.toMatch(/https?:\/\/[^)\s]+\/SKILL\.md\b/i);
-    expect(ownServer).toContain("/docs/guides/become-an-oauth-provider.md");
+    expect(ownServer).toContain("/docs/guides/host-an-authorization-server.md");
   }
 });
 
