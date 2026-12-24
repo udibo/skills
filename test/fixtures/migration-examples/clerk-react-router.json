@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/udibo/migrate-from-clerk-react-router.git",
+  "steps": {
+    "step-0-upstream": "519076fdc20669c63e7547527568f9d5119a93e1",
+    "step-1-udibo-package": "87d74e5d0a65ef5a0863fec0c05a924456ad3b44",
+    "step-2-udibo-idp": "7658b8278ba40b778b89e506377762ebb53ca69b",
+    "step-3-user-import": "7c19783097943ae8a3b638a759c8fafe643da0f4"
+  },
+  "replay": "beea8f9bf183a7cf15e835664a33f82cc6b60a4c"
+}

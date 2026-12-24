@@ -5,7 +5,7 @@ license: MIT
 compatibility: Node.js 22.22 or later. A React Router 8 app in framework mode, rendered on the server, that signs in with @clerk/react-router.
 metadata:
   version: "0.1.0"
-  targets: "@udibo/oauth2@0.126.0, udibo:identity@1"
+  targets: "@udibo/oauth2@0.126.0, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Clerk"
 ---
@@ -106,12 +106,13 @@ callback URL, `/auth/callback` on each origin it serves, and the `openid`,
 `profile`, `email` and `offline_access` scopes. They put its client ID and
 secret in the app's private configuration themselves.
 
-Install the package and a Hono server at the tested versions, and remove
+Install the package, Hono and the React Router adapter for Hono at the tested
+versions, and remove
 Clerk's SDK and the React Router serve package, using the project's package
 manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.126.0 hono@4.13.23 @hono/node-server@2.1.11 react-router-hono-server@4.1.15
+npm install --save-exact @udibo/oauth2@0.126.0 hono@4.13.17 react-router-hono-server@4.1.15
 ```
 
 ```sh

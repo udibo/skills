@@ -3,11 +3,12 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import auth0React from "../test/fixtures/migration-examples/auth0-react.json" with { type: "json" };
+import clerkReactRouter from "../test/fixtures/migration-examples/clerk-react-router.json" with { type: "json" };
 import nodeOauth2Server from "../test/fixtures/migration-examples/node-oauth2-server.json" with { type: "json" };
 import oauth2Server from "../test/fixtures/migration-examples/oauth2-server.json" with { type: "json" };
 
 type Example = {
-  manifest: { repository: string; steps: Record<string, string> };
+  manifest: { repository: string; steps: Record<string, string>; replay?: string };
   checkout: string;
   targets: { suffix: string; step: string; patch: string }[];
 };
@@ -17,6 +18,11 @@ const EXAMPLES: Record<string, Example> = {
     manifest: auth0React,
     checkout: "step-1-udibo-package",
     targets: [{ suffix: "-skill-target", step: "step-1-udibo-package", patch: "auth0-react-oauth2-0.126.0.patch" }],
+  },
+  "clerk-react-router": {
+    manifest: clerkReactRouter,
+    checkout: "step-1-udibo-package",
+    targets: [{ suffix: "-skill-target", step: "replay", patch: "clerk-react-router-hono-4.13.17.patch" }],
   },
   "oauth2-server": {
     manifest: oauth2Server,
@@ -52,6 +58,7 @@ execFileSync("git", ["-C", destination, "checkout", "--detach", example.manifest
 for (const { suffix, step, patch } of example.targets) {
   const target = destination + suffix;
   const patchFile = path.resolve(import.meta.dirname, "../test/fixtures/migration-examples", patch);
-  execFileSync("git", ["-C", destination, "worktree", "add", "--detach", target, example.manifest.steps[step]!], { stdio: "inherit" });
+  const commit = step === "replay" ? example.manifest.replay! : example.manifest.steps[step]!;
+  execFileSync("git", ["-C", destination, "worktree", "add", "--detach", target, commit], { stdio: "inherit" });
   execFileSync("git", ["-C", target, "apply", "--", patchFile], { stdio: "inherit" });
 }
