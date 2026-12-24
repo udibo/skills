@@ -40,17 +40,19 @@ jobs:
       - run: node scripts/fetch-external.ts
       - name: Prepare the pinned migration examples
         run: |
-          for example in auth0-react oauth2-server node-oauth2-server; do
+          for example in auth0-react clerk-react-router oauth2-server node-oauth2-server; do
             node scripts/prepare-migration-example.ts "$example"
           done
       - name: Prepare locked dependencies for the tagged examples and the skill targets
         run: |
-          for project in auth0-react auth0-react-skill-target oauth2-server-step-1 oauth2-server-step-3 \
-            node-oauth2-server-step-1 node-oauth2-server-step-3; do
+          for project in auth0-react auth0-react-skill-target clerk-react-router-skill-target \
+            oauth2-server-step-1 oauth2-server-step-3 node-oauth2-server-step-1 node-oauth2-server-step-3; do
             npm ci --prefix ".cache/migration-examples/$project" --ignore-scripts --no-audit --no-fund
           done
       - run: npm exec --offline -- playwright install --with-deps chromium
         working-directory: .cache/migration-examples/auth0-react
+      - run: npm exec --offline -- playwright install chromium
+        working-directory: .cache/migration-examples/clerk-react-router-skill-target
       - name: Sign in through the local provider with both package versions
         run: |
           for project in auth0-react auth0-react-skill-target; do
@@ -59,9 +61,11 @@ jobs:
               --workers=1 --grep "signing in shows the user's profile" --forbid-only
           done
       - run: pnpm check
-      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts --exclude scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts
+      - run: pnpm test --exclude scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts --exclude scripts/skill-fixtures/udibo-migrate-from-oauth2-server.test.ts --exclude scripts/skill-fixtures/udibo-migrate-from-clerk.test.ts
       - name: Replay both Auth0 migration phases with loopback only
         run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-auth0.test.ts
+      - name: Replay the Clerk migration with loopback only
+        run: sh scripts/with-loopback-only.sh pnpm test scripts/skill-fixtures/udibo-migrate-from-clerk.test.ts
       # The replay starts its own PostgreSQL from the runner's preinstalled
       # binaries, on a socket in a temporary directory.
       - name: Replay both oauth2-server migration phases with loopback only
