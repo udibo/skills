@@ -234,26 +234,30 @@ the hosted issuer on the person's behalf.
 
 Prepare the import records from the Auth0 export. The import itself is the
 person's step: an owner of the tenant uploads the file in the dashboard under
-Users, Import users, reviews the preview of every record and confirms it, as
+Users, More ways to add, Import users, reviews the preview of every record and confirms it, as
 [the user import guide](https://www.udibo.com/docs/identity/user-import#import-from-the-dashboard)
 describes. You never run any part of an import, upload and status included.
 Ask the person to tell you the imported, skipped and refused counts the
 preview shows.
 
-For a rehearsal, use the example at `step-3-user-import`. In that checkout,
+The historical tags omit account restrictions. For a rehearsal, use the
+[reviewed converter](https://github.com/udibo/migrate-from-auth0-react/tree/8b9e80b8e28d4fccd45ee0237cbd82d131ae34f1).
+In that checkout,
 convert a synthetic Auth0 export to passwordless records:
 
 ```sh
 npm run auth0-to-udibo -- users.json plain.ndjson
 ```
 
-Both converters write blocked users' profiles and omit their Auth0 block.
-Keep those accounts in the file and add `"disabled": true` to their converted
-records before handoff. Leaving them out frees their email addresses for new
-sign-ups. Ask the person to check the disabled count in the preview.
+Keep blocked accounts in the file to reserve their addresses. The converter
+sets `"disabled": true` for `blocked: true` and omits remote passwords for
+those accounts. If a flag is missing or invalid, stop and ask the person to
+verify the status in Auth0 for each affected ID. Never assume active.
+Ask the person to check the disabled count in the preview and reconcile
+skipped duplicates, since an existing account could still be active.
 
-If the owner chose remote password verification, use
-`step-4-password-migration` in the example and name the source database
+If the owner chose remote password verification, use the same checkout
+and name the source database
 connection in the shell variable `AUTH0_DATABASE_CONNECTION`:
 
 ```sh

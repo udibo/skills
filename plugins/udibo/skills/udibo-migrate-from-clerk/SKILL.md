@@ -297,17 +297,23 @@ describes. You never run any part of an import, upload and status included.
 Ask the person to tell you the imported, skipped and refused counts the
 preview shows.
 
-For a rehearsal, use the example at `step-3-user-import`. In that checkout,
-convert a synthetic Clerk export:
+The historical tags omit account restrictions. For a rehearsal, use the
+[reviewed converter](https://github.com/udibo/migrate-from-clerk-react-router/tree/5ff92fb166262c91d83127f18cbe9f99d7b371db).
+In that checkout,
+match each synthetic CSV row to a unique Backend API user by ID. Require
+boolean `banned` and `locked` fields. If either is true, keep the account
+with `"disabled": true`. If either is missing or the match is ambiguous,
+stop and ask the person to verify the source in Clerk. Never assume active.
+Use a private directory and convert only after resolving all unknowns:
 
 ```sh
-node scripts/clerk-to-udibo.ts clerk-export.csv > users.ndjson
+node scripts/clerk-to-udibo.ts clerk-export.csv --users=clerk-users.json > users.ndjson
 ```
 
 The converter keeps bcrypt and Django PBKDF2 digests, which the tenant checks
-at the first sign-in. It prints, as counts that name no user, what it left
-out. To keep social accounts and public metadata too, add
-`--users=clerk-users.json` with the Backend API's user list. Hand the file to
+at the first sign-in. Ask the person to compare the disabled and passwordless
+counts with the preview and reconcile skipped duplicates before confirming.
+A skipped account could still be active. Hand the file to
 the person to upload, as above. Keep the export and generated files private.
 
 ### Your own authorization server

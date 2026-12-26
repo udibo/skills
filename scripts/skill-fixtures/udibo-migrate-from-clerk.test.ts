@@ -22,7 +22,7 @@ const SKILL_FILES = ["server/oauth2.ts", "server/index.ts", "app/session.ts"];
 expect(skill.commands.map(command => command.text)).toEqual([
   "npm install --save-exact @udibo/oauth2@0.133.0 hono@4.13.17 react-router-hono-server@4.1.15",
   "npm uninstall @clerk/react-router @react-router/serve",
-  "node scripts/clerk-to-udibo.ts clerk-export.csv > users.ndjson",
+  "node scripts/clerk-to-udibo.ts clerk-export.csv --users=clerk-users.json > users.ndjson",
 ]);
 
 afterEach(stopAllProcesses);
@@ -146,18 +146,25 @@ test("the hosted path leaves the import to the person after the records are prep
   expect(hosted.indexOf("Hand the file to the person to upload")).toBeGreaterThan(hosted.indexOf(skill.commands[2]!.text));
 });
 
-test("the tagged converter keeps bcrypt digests and leaves out other hashers", async () => {
+test("the pinned converter keeps bcrypt digests and leaves out other hashers", async () => {
   await using project = await fixtureProject(root);
   const dir = project.path;
-  cloneStep(dir, steps["step-3-user-import"]);
+  cloneStep(dir, example.converter);
   const csv = [
     "id,first_name,last_name,username,primary_email_address,primary_phone_number,verified_email_addresses,unverified_email_addresses,verified_phone_numbers,unverified_phone_numbers,totp_secret,password_digest,password_hasher,created_at,backup_codes",
     "user_synthA,Ada,Example,ada,Ada@Example.test,,ada@example.test,,,,,$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy,bcrypt,2026-12-04T04:42:41Z,",
     "user_synthB,Bo,Example,,bo@example.test,,,,,,,$argon2id$v=19$m=65536$c2FsdA$aGFzaA,argon2id,2026-12-04T04:43:10Z,",
   ].join("\n");
   await writeFile(path.join(dir, "clerk-export.csv"), `${csv}\n`);
+  const api = [{ id: "user_synthB", banned: false, locked: true }, { id: "user_synthA", banned: true, locked: false }];
+  const source = path.join(dir, "clerk-users.json");
+  await writeFile(source, JSON.stringify([api[0], { id: "user_synthA", banned: false }]));
+  expect(() => execFileSync("sh", ["-c", skill.commands[2]!.text], { cwd: dir, stdio: "pipe" })).toThrow(/locked flags/);
+  expect(await readFile(path.join(dir, "users.ndjson"), "utf8")).toBe("");
+  await writeFile(source, JSON.stringify(api));
   execFileSync("sh", ["-c", skill.commands[2]!.text], { cwd: dir, timeout: 30_000, stdio: ["ignore", "ignore", "pipe"] });
   const records = (await readFile(path.join(dir, "users.ndjson"), "utf8")).trim().split("\n").map(line => JSON.parse(line));
+  expect(records.map(record => record.disabled)).toEqual([true, true]);
   expect(records.find(record => record.email === "ada@example.test")).toMatchObject({
     emailVerified: true,
     username: "ada",
