@@ -4,8 +4,8 @@ description: Move a server-rendered React Router app from @clerk/react-router to
 license: MIT
 compatibility: Node.js 22.22 or later. A React Router 8 app in framework mode, rendered on the server, that signs in with @clerk/react-router.
 metadata:
-  version: "0.1.0"
-  targets: "@udibo/oauth2@0.126.0, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
+  version: "0.2.0"
+  targets: "@udibo/oauth2@0.133.0, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Clerk"
 ---
@@ -112,7 +112,7 @@ Clerk's SDK and the React Router serve package, using the project's package
 manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.126.0 hono@4.13.17 react-router-hono-server@4.1.15
+npm install --save-exact @udibo/oauth2@0.133.0 hono@4.13.17 react-router-hono-server@4.1.15
 ```
 
 ```sh
@@ -190,10 +190,13 @@ export const sessionContext = createContext<SessionState>()
 ```
 
 In `vite.config.ts`, add `reactRouterHonoServer({ serverEntryPoint: "./server/index.ts" })`
-from `react-router-hono-server/dev` before `reactRouter()`. Then replace each
-use of Clerk's SDK:
+from `react-router-hono-server/dev` before `reactRouter()`. In `package.json`,
+change the `start` script from `react-router-serve ./build/server/index.js`
+to `"start": "node ./build/server/index.js"`. The Hono build starts its own server.
+Set `APP_ORIGIN` to the origin you registered for the callback, including
+the port. Then replace each use of Clerk's SDK:
 
-| `@clerk/react-router` | `@udibo/oauth2` 0.126.0 |
+| `@clerk/react-router` | `@udibo/oauth2` 0.133.0 |
 | --- | --- |
 | `clerkMiddleware()` in `app/root.tsx` | `bff.readSession(c)` in `server/index.ts`, put in the router context |
 | `rootAuthLoader()` | A root loader that returns `context.get(sessionContext)`, sent with `Cache-Control: private, no-store` |
@@ -310,7 +313,7 @@ the person to upload, as above. Keep the export and generated files private.
 ### Your own authorization server
 
 For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/run-a-local-identity-provider.md).
 The person starts it in their own terminal, with a confidential client whose
 redirect URI is the app's callback URL. The provider and its seeded users are
 disposable.
@@ -318,9 +321,9 @@ disposable.
 For an issuer the person will operate, use the `udibo-oauth2` skill from the
 same plugin or discovery index to plan client registration, persistent stores
 and deployment. If you have only this skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/host-an-authorization-server.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/host-an-authorization-server.md)
 and its
-[password migration guide](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/migrate-passwords.md).
+[password migration guide](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/migrate-passwords.md).
 Imported password hashes need a verifier for their format. Clerk's default
 digests are bcrypt, so plan a bcrypt verifier.
 

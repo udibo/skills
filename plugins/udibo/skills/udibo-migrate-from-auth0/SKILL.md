@@ -4,8 +4,8 @@ description: Move a React single-page app from the Auth0 React SDK to @udibo/oau
 license: MIT
 compatibility: Node.js 22.12 or later. A React 19 single-page app using React DOM 19 that signs in with @auth0/auth0-react and calls an API that checks Auth0 access tokens.
 metadata:
-  version: "0.3.0"
-  targets: "@udibo/oauth2@0.126.0, udibo:identity@1"
+  version: "0.4.0"
+  targets: "@udibo/oauth2@0.133.0, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
 ---
@@ -103,7 +103,7 @@ After approval, install the package at the tested version and remove the
 Auth0 React SDK, using the project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.126.0
+npm install --save-exact @udibo/oauth2@0.133.0
 ```
 
 ```sh
@@ -138,7 +138,7 @@ export function createClient({ issuer, clientId, audience }) {
 
 Then replace each use of the Auth0 SDK:
 
-| `@auth0/auth0-react` | `@udibo/oauth2` 0.126.0 |
+| `@auth0/auth0-react` | `@udibo/oauth2` 0.133.0 |
 | --- | --- |
 | `Auth0Provider` with `domain`, `clientId` and `authorizationParams` | `OAuth2Provider` from `@udibo/oauth2/react`, given the client from `src/auth.js` |
 | The SDK completing sign-in on the page Auth0 returns to | `OAuth2Callback`, rendered by the callback route when the URL carries `state` with `code` or `error`; pass `onNavigate` to the app's router |
@@ -170,7 +170,7 @@ Tell the person about these differences before they approve, and test each:
   and verifies the ID token returned by its own code exchange.
 
 Leave the API on its current token check in Phase A, changing only how it
-reads the issuer setting. Version 0.126.0's `JwksTokenReader` requires a token
+reads the issuer setting. Version 0.133.0's `JwksTokenReader` requires a token
 identifier claim, which access tokens in Auth0's default token profile do not
 carry, so moving the API waits for Phase B.
 
@@ -248,8 +248,9 @@ npm run auth0-to-udibo -- users.json plain.ndjson
 ```
 
 Both converters write blocked users' profiles and omit their Auth0 block.
-Exclude accounts that must stay blocked before the person uploads the file,
-unless the owner has arranged an equivalent block at the destination.
+Keep those accounts in the file and add `"disabled": true` to their converted
+records before handoff. Leaving them out frees their email addresses for new
+sign-ups. Ask the person to check the disabled count in the preview.
 
 If the owner chose remote password verification, use
 `step-4-password-migration` in the example and name the source database
@@ -266,7 +267,7 @@ in. Keep the export and generated files private.
 ### Your own authorization server
 
 For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/run-a-local-identity-provider.md).
 The person starts it in their own terminal. It answers CORS for the
 origins of its clients' redirect URIs and for the origins listed in its
 configuration's `corsOrigins`, so add the app's origin, port included, when it
@@ -278,9 +279,9 @@ client's `postLogoutRedirectUris`. The provider and its seeded users are disposa
 For an issuer the person will operate, use the `udibo-oauth2` skill from the
 same plugin or discovery index to plan client registration, persistent stores
 and deployment. If you have only this skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/host-an-authorization-server.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/host-an-authorization-server.md)
 and its
-[password migration guide](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/migrate-passwords.md).
+[password migration guide](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/migrate-passwords.md).
 Imported password hashes need a verifier for their format. The package ships
 one for PBKDF2, and the person supplies one for any other format.
 

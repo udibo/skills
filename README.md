@@ -369,7 +369,7 @@ then replaces `.cache/external/<name>/` (ignored by git) with the tarball's
 the cache doesn't match the pin, when the skill's `metadata.version` differs
 from the pinned version, or when its `targets` don't name the package.
 Updating the skill means changing the pin, in a pull request like any other
-change. No package is pinned yet.
+change. The package skill comes from `@udibo/oauth2`.
 
 ### Generated marketplace tree
 
@@ -455,13 +455,13 @@ secrets and no model calls, so a skill whose steps stop working fails CI.
 A migration skill's replay works on its public example repository. Run
 `node scripts/prepare-migration-example.ts <example>` from the skills
 repository, where `<example>` is `auth0-react` (the default),
-`oauth2-server` or `node-oauth2-server`. It clones the example into a fresh
+`oauth2-server`, `node-oauth2-server` or `clerk-react-router`. It clones the example into a fresh
 `.cache/migration-examples/<example>` directory, checks every step tag
 against its reviewed commit in `test/fixtures/migration-examples/<example>.json`
 and checks out the package-adoption step. Pass a different empty directory
 after the example's name to keep an existing checkout. Sibling worktrees hold
 the steps the replay installs, each with a reviewed lockfile patch that moves
-it to the skill's `@udibo/oauth2` 0.126.0 target. A replay can read
+it to the skill's `@udibo/oauth2` 0.133.0 target. A replay can read
 any pinned file with `git show <step-tag>:<path>` and compare two steps with
 `git diff <first-tag> <second-tag>` in that checkout.
 
@@ -472,7 +472,7 @@ Playwright CLI. It runs the example's profile sign-in check against its
 synthetic local provider. Those preparation steps supply the SPA, API and
 browser dependencies for offline replays. The example's own package version
 (0.114.2) is the baseline. The sibling `auth0-react-skill-target` checkout uses
-the same step with the lockfile patch for the skill's 0.126.0 target. CI runs the same sign-in check on both in a Linux
+the same step with the lockfile patch for the skill's 0.133.0 target. CI runs the same sign-in check on both in a Linux
 network namespace with only loopback available. `sh
 scripts/with-loopback-only.sh <command> ...` runs the command as the original
 user there. The local provider answers CORS for the app's origin itself. The Auth0 skill replay checks the two approval
@@ -481,6 +481,11 @@ drives the app through sign-in, an issuer switch and rollback. It also runs the
 step 3 and 4 converters on synthetic records. A tenant owner verifies live
 sessions and the first sign-in of an imported account separately.
 
+The Clerk replay checks the step tags and uses the recorded post-step-3
+commit with the local provider harness. Its patch sets the OAuth2 and Hono
+versions from the skill. The browser suite exercises the protected profile
+and sign-out. The account link needs a hosted provider.
+
 The oauth2-server replay covers both of its examples: `oauth2-server`
 (PostgreSQL, `oauth2-server` 3.x) and `node-oauth2-server` (in memory,
 `@node-oauth/oauth2-server` 5.x). CI installs each example's
@@ -488,7 +493,7 @@ The oauth2-server replay covers both of its examples: `oauth2-server`
 and `node-oauth2-server-step-3` worktrees from their patched lockfiles. For
 each example, the replay applies the step 0–1 source edits to the upstream
 app, runs the skill's removal command against the adoption lockfile and runs
-the adoption step's suite on 0.126.0. It then runs the skill's rehearsal
+the adoption step's suite on 0.133.0. It then runs the skill's rehearsal
 commands at the import step, offline from the npm cache: install, database
 setup, the suite with its local identity provider, the user export and, for
 PostgreSQL, retiring the users table. It starts PostgreSQL from the runner's

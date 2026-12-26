@@ -17,27 +17,27 @@ const EXAMPLES: Record<string, Example> = {
   "auth0-react": {
     manifest: auth0React,
     checkout: "step-1-udibo-package",
-    targets: [{ suffix: "-skill-target", step: "step-1-udibo-package", patch: "auth0-react-oauth2-0.126.0.patch" }],
+    targets: [{ suffix: "-skill-target", step: "step-1-udibo-package", patch: "auth0-react-oauth2-0.133.0.patch" }],
   },
   "clerk-react-router": {
     manifest: clerkReactRouter,
     checkout: "step-1-udibo-package",
-    targets: [{ suffix: "-skill-target", step: "replay", patch: "clerk-react-router-hono-4.13.17.patch" }],
+    targets: [{ suffix: "-skill-target", step: "replay", patch: "clerk-react-router-oauth2-0.133.0.patch" }],
   },
   "oauth2-server": {
     manifest: oauth2Server,
     checkout: "step-1-udibo-package",
     targets: [
-      { suffix: "-step-1", step: "step-1-udibo-package", patch: "oauth2-server-step-1-oauth2-0.126.0.patch" },
-      { suffix: "-step-3", step: "step-3-user-import", patch: "oauth2-server-step-3-oauth2-0.126.0.patch" },
+      { suffix: "-step-1", step: "step-1-udibo-package", patch: "oauth2-server-step-1-oauth2-0.133.0.patch" },
+      { suffix: "-step-3", step: "step-3-user-import", patch: "oauth2-server-step-3-oauth2-0.133.0.patch" },
     ],
   },
   "node-oauth2-server": {
     manifest: nodeOauth2Server,
     checkout: "step-1-udibo-package",
     targets: [
-      { suffix: "-step-1", step: "step-1-udibo-package", patch: "node-oauth2-server-step-1-oauth2-0.126.0.patch" },
-      { suffix: "-step-3", step: "step-3-user-import", patch: "node-oauth2-server-step-3-oauth2-0.126.0.patch" },
+      { suffix: "-step-1", step: "step-1-udibo-package", patch: "node-oauth2-server-step-1-oauth2-0.133.0.patch" },
+      { suffix: "-step-3", step: "step-3-user-import", patch: "node-oauth2-server-step-3-oauth2-0.133.0.patch" },
     ],
   },
 };

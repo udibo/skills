@@ -20,7 +20,7 @@ const SKILL_FILES = ["server/oauth2.ts", "server/index.ts", "app/session.ts"];
 
 // Check the complete command list before executing any command from the document.
 expect(skill.commands.map(command => command.text)).toEqual([
-  "npm install --save-exact @udibo/oauth2@0.126.0 hono@4.13.17 react-router-hono-server@4.1.15",
+  "npm install --save-exact @udibo/oauth2@0.133.0 hono@4.13.17 react-router-hono-server@4.1.15",
   "npm uninstall @clerk/react-router @react-router/serve",
   "node scripts/clerk-to-udibo.ts clerk-export.csv > users.ndjson",
 ]);
@@ -96,6 +96,8 @@ test("the issuer change touches no application code", () => {
 test("the skill installs what the adopted app depends on and removes Clerk's SDK", async () => {
   const before = JSON.parse(git(baseline, "show", `${upstream}:package.json`));
   const after = JSON.parse(await readFile(path.join(target, "package.json"), "utf8"));
+  expect(after.scripts.start).toBe("node ./build/server/index.js");
+  expect(markdown).toContain(`"start": "${after.scripts.start}"`);
   for (const pin of packagePins(skill.commands[0]!)) expect(after.dependencies[pin.name]).toBe(pin.version);
   for (const removed of skill.commands[1]!.text.split(" ").slice(2)) {
     expect(before.dependencies).toHaveProperty(removed);
@@ -105,7 +107,7 @@ test("the skill installs what the adopted app depends on and removes Clerk's SDK
 
 // The example owns the reference edits for the prose instructions and its browser suite; the server module, the
 // Hono entry and the session context come from the skill's fences. The target is the example's tested main, with the
-// skill's Hono version applied to its lockfile.
+// skill's OAuth2 and Hono versions applied to its lockfile.
 async function adoptPackage(dir: string): Promise<void> {
   cloneStep(dir, upstream);
   const patch = git(dir, "diff", "--binary", upstream, adoption, "--", "app", "vite.config.ts", "tsconfig.json", ".env.example");
