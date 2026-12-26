@@ -172,16 +172,16 @@ test("the hosted path leaves the import to the person after the records are prep
   expect(hosted).not.toMatch(/Udibo runs|coordinated import/);
 });
 
-test("the tagged converters prepare passwordless and optional remote-password records", async () => {
+test("the pinned converter prepares passwordless and optional remote-password records", async () => {
   await using project = await fixtureProject(root);
   const dir = project.path;
-  cloneStep(dir, steps["step-3-user-import"]);
+  cloneStep(dir, example.converter);
   // Distinct source identities may share an email. A social subject is the
   // provider's identifier, and only an eligible database login gets a marker.
   const email = "example@example.test";
   const users = [
-    { user_id: "auth0|123", email, password_hash: "synthetic", identities: [{ connection: "Username-Password-Authentication", user_id: "123" }] },
-    { user_id: "github|456", email, identities: [{ provider: "github", user_id: "456", isSocial: true }] },
+    { blocked: false, user_id: "auth0|123", email, password_hash: "synthetic", identities: [{ connection: "Username-Password-Authentication", user_id: "123" }] },
+    { blocked: false, user_id: "github|456", email, identities: [{ provider: "github", user_id: "456", isSocial: true }] },
     { user_id: "auth0|789", email: "blocked@example.test", blocked: true,
       identities: [{ connection: "Username-Password-Authentication", user_id: "789" }] },
   ];
@@ -189,11 +189,10 @@ test("the tagged converters prepare passwordless and optional remote-password re
   const rows = [
     { email, emailVerified: false },
     { email, emailVerified: false, identities: [{ provider: "github", subject: "456" }] },
-    { email: "blocked@example.test", emailVerified: false },
+    { email: "blocked@example.test", emailVerified: false, disabled: true },
   ];
   for (const remote of [false, true]) {
     const output = remote ? "remote.ndjson" : "plain.ndjson";
-    if (remote) git(dir, "checkout", "--quiet", "--detach", steps["step-4-password-migration"]);
     const command = skill.commands[remote ? 3 : 2]!.text;
     execFileSync("sh", ["-c", command], {
       cwd: dir, timeout: 30_000, env: { ...process.env, AUTH0_DATABASE_CONNECTION: "Username-Password-Authentication" },
@@ -201,4 +200,7 @@ test("the tagged converters prepare passwordless and optional remote-password re
     const records = (await readFile(path.join(dir, output), "utf8")).trim().split("\n").map(line => JSON.parse(line));
     expect(records).toEqual(remote ? [{ ...rows[0], remotePassword: { subject: "auth0|123", login: email } }, ...rows.slice(1)] : rows);
   }
+  await writeFile(path.join(dir, "users.json"), JSON.stringify([{ email }]));
+  expect(() => execFileSync("npm", ["run", "auth0-to-udibo", "--", "users.json", "unknown.ndjson"], { cwd: dir, stdio: "pipe" })).toThrow(/blocked or active\?/);
+  await expect(readFile(path.join(dir, "unknown.ndjson"))).rejects.toMatchObject({ code: "ENOENT" });
 });

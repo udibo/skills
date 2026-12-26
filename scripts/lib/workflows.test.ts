@@ -95,3 +95,16 @@ test.each([
 test("ignores the word secrets in a YAML comment", () => {
   expect(checkWorkflow("w.yml", `# no secrets are used\n${workflow()}`)).toEqual([]);
 });
+
+test("only the main-branch reporter can write issues without running checkout", async () => {
+  const source = await readFile(path.join(WORKFLOWS, "weekly.yml"), "utf8");
+  for (const change of [
+    source.replace("schedule:", "pull_request:"),
+    source.replace("branches: [main]", "branches: [main]\n    tags: [v*]"),
+    source.replace("[main]", "['**']"),
+    source.replace("issues: write", "contents: write"),
+    source.replace("needs: check", "needs: other"),
+    source.replace("- shell: bash", "- uses: actions/checkout@" + SHA),
+  ]) expect(checkWorkflow("weekly.yml", change).length).toBeGreaterThan(0);
+  expect(checkWorkflow("ci.yml", source)).toContain("ci.yml: job issue may only set permissions of exactly contents: read");
+});

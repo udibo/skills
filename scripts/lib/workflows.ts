@@ -1,4 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 
 import { parse } from "yaml";
@@ -15,6 +16,7 @@ const PINNED_ACTION = /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/;
  * `pull_request_target`, no mention of the `secrets` context in any key or
  * value, read-only contents permission at the top level and on any job that
  * sets permissions, and every action pinned to a full commit SHA.
+ * Only the default-branch patch reporter may write issues.
  */
 export function checkWorkflow(name: string, text: string): string[] {
   const problems: string[] = [];
@@ -35,7 +37,13 @@ export function checkWorkflow(name: string, text: string): string[] {
   const triggers = workflow["on"];
   const triggerNames =
     typeof triggers === "string" ? [triggers] : Array.isArray(triggers) ? triggers : Object.keys(triggers ?? {});
-  if (!triggerNames.includes("pull_request")) fail("must run on the pull_request trigger");
+  const weekly = name === "weekly.yml";
+  if (weekly) {
+    const events = triggers as { push?: { branches?: string[] } };
+    if (!isDeepStrictEqual(triggerNames.sort(), ["push", "schedule"]) ||
+        Object.keys(events?.push ?? {}).some(key => key !== "branches" && key !== "paths") ||
+        !isDeepStrictEqual(events?.push?.branches, ["main"])) fail("reporter must run only on schedule and main pushes");
+  } else if (!triggerNames.includes("pull_request")) fail("must run on the pull_request trigger");
   if (!isReadOnly(workflow["permissions"])) fail("must declare top-level permissions of exactly contents: read");
   const jobs = workflow["jobs"];
   if (jobs === null || typeof jobs !== "object") {
@@ -44,12 +52,17 @@ export function checkWorkflow(name: string, text: string): string[] {
   }
   for (const [jobName, job] of Object.entries(jobs as Record<string, Record<string, unknown>>)) {
     if (job["runs-on"] !== RUNNER_LABEL) fail(`job ${jobName} must set runs-on: ${RUNNER_LABEL}`);
-    if ("permissions" in job && !isReadOnly(job["permissions"])) {
+    if (weekly && jobName === "issue") {
+      if (!isDeepStrictEqual(job["permissions"], { issues: "write" }) || job["needs"] !== "check" || "uses" in job) {
+        fail("reporter must depend on check and only write issues");
+      }
+    } else if ("permissions" in job && !isReadOnly(job["permissions"])) {
       fail(`job ${jobName} may only set permissions of exactly contents: read`);
     }
     const steps = Array.isArray(job["steps"]) ? (job["steps"] as Record<string, unknown>[]) : [];
     for (const step of steps) {
       const uses = step["uses"];
+      if (weekly && jobName === "issue" && uses) fail("issue job cannot use actions");
       if (typeof uses === "string" && !uses.startsWith("./") && !PINNED_ACTION.test(uses)) {
         fail(`job ${jobName} uses ${uses}, which is not pinned to a full commit SHA`);
       }
