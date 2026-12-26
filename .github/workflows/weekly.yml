@@ -6,11 +6,12 @@ on:
     branches: [main]
     paths: [.github/workflows/weekly.yml, .github/scripts/weekly.mjs, test/fixtures/migration-examples/**, package.json]
 
-permissions: {}
+permissions:
+  contents: read
 concurrency: migration-patches
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -37,7 +38,7 @@ jobs:
     needs: check
     permissions:
       issues: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
       - shell: bash
