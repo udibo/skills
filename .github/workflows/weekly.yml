@@ -1,0 +1,61 @@
+name: Check migration patches
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  push:
+    branches: [main]
+    paths: [.github/workflows/weekly.yml, .github/scripts/weekly.mjs, test/fixtures/migration-examples/**, package.json]
+
+permissions: {}
+concurrency: migration-patches
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      body: ${{ steps.scan.outputs.body }}
+      drift: ${{ steps.scan.outputs.drift }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: scan
+        run: |
+          latest=$(npm view @udibo/oauth2 version)
+          code=0
+          node .github/scripts/weekly.mjs "$latest" > report || code=$?
+          cat report >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0) echo "drift=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "drift=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$code" ;;
+          esac
+          echo "body=$(jq -Rs . report)" >> "$GITHUB_OUTPUT"
+  issue:
+    needs: check
+    permissions:
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ needs.check.outputs.body }}
+          DRIFT: ${{ needs.check.outputs.drift }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/issues"
+          title="Refresh OAuth2 migration patches"
+          id=$(gh api --paginate "$api?state=all&creator=github-actions%5Bbot%5D&per_page=100" |
+            jq -sr --arg title "$title" 'add | map(select(.title == $title and (.pull_request | not))) | first.number // empty')
+          if [[ "$DRIFT" == true ]]; then
+            if [[ -n "$id" ]]; then
+              gh api --silent -X PATCH "$api/$id" -f state=open -f body="$(jq -r . <<< "$BODY")"
+            else
+              gh api --silent "$api" -f title="$title" -f body="$(jq -r . <<< "$BODY")"
+            fi
+          elif [[ -n "$id" ]]; then
+            gh api --silent -X PATCH "$api/$id" -f state=closed -f body="$(jq -r . <<< "$BODY")"
+          fi
