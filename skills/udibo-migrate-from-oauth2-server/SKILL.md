@@ -291,11 +291,13 @@ callback URL and the audience through the app's configuration. Follow
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
-Users arrive through a coordinated import that Udibo runs with the tenant's
-owner. [User import](https://www.udibo.com/docs/identity/user-import)
-describes the records, including username-only accounts. Prepare the import
-records from the app's users and leave the import itself to the person and
-Udibo. An app that stores plaintext passwords exports bcrypt hashes of them;
+Prepare [import records](https://www.udibo.com/docs/identity/user-import)
+from the app's users, including username-only accounts. Hand the file to
+the tenant owner. They open **Users** → **More ways to add** → **Import users**,
+upload the file, check the preview and confirm. You never run any part of
+an import, upload and status included.
+
+An app that stores plaintext passwords exports bcrypt hashes of them;
 an app that already stores supported hashes exports those.
 
 ### Your own authorization server

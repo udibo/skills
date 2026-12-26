@@ -402,9 +402,9 @@ today, so the person can choose:
 
 - **Onto the hosted service.**
   [Move an existing application to Udibo](https://www.udibo.com/docs/identity/migrate)
-  plans the move. Users move by
-  [user import](https://www.udibo.com/docs/identity/user-import), which
-  Udibo runs from a file the person sends; there is no self-serve import.
+  plans the move. The tenant owner opens
+  [Import users](https://www.udibo.com/docs/identity/user-import#import-from-the-dashboard)
+  in the dashboard, uploads the file, reviews the preview and confirms.
 - **Off the hosted service.** A tenant admin downloads the directory
   export, which holds no password hashes, as
   [Export your data](https://www.udibo.com/docs/identity/export#download-the-directory-export)
