@@ -3,8 +3,8 @@ name: udibo-migrate-from-udibo
 description: Plan and rehearse moving a hosted Udibo tenant's identity data to a different authorization server. Use when a tenant owner is leaving Udibo and needs account mapping, a sign-in pilot, cutover and rollback. Includes a local destination on @udibo/oauth2.
 license: MIT
 metadata:
-  version: "0.2.0"
-  targets: "@udibo/oauth2@0.126.0, udibo:identity@1"
+  version: "0.3.0"
+  targets: "@udibo/oauth2@0.133.0, udibo:identity@1"
   moves-users: "off-udibo"
 ---
 

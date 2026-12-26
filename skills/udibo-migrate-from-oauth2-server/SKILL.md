@@ -4,8 +4,8 @@ description: Move an Express authorization server from oauth2-server 3.x or @nod
 license: MIT
 compatibility: Node.js 22.12 or later. An Express app that issues and checks its own tokens with oauth2-server 3.x or @node-oauth/oauth2-server 5.x, directly or through express-oauth-server or @node-oauth/express-oauth-server.
 metadata:
-  version: "0.3.0"
-  targets: "@udibo/oauth2@0.126.0, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
+  version: "0.4.0"
+  targets: "@udibo/oauth2@0.133.0, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
 
@@ -114,7 +114,7 @@ After approval, install the package at the tested version, using the
 project's package manager. With npm:
 
 ```sh
-npm install --save-exact @udibo/oauth2@0.126.0
+npm install --save-exact @udibo/oauth2@0.133.0
 ```
 
 The authorize route needs a server-side session to carry the sign-in and
@@ -143,7 +143,7 @@ each service over it. The package splits the old model by job, and the server's
 `tokenGenerator`. Grants hold no services; register them by slot, such as
 `authorizationCode`, `refreshToken` and `clientCredentials`.
 
-| `oauth2-server` model function | `@udibo/oauth2` 0.126.0 |
+| `oauth2-server` model function | `@udibo/oauth2` 0.133.0 |
 | --- | --- |
 | `getClient(clientId, clientSecret)` | `ClientService` with `get(id)` and `getAuthenticated(id, secret)`. A confidential client authenticates only with its correct secret, compared in constant time; a public client only with none |
 | `getUser(username, password)` | `UserService` with `get(id)` and `getAuthenticated(username, password)`, used by the app's sign-in form. The password grant is not offered |
@@ -291,11 +291,13 @@ callback URL and the audience through the app's configuration. Follow
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
-Users arrive through a coordinated import that Udibo runs with the tenant's
-owner. [User import](https://www.udibo.com/docs/identity/user-import)
-describes the records, including username-only accounts. Prepare the import
-records from the app's users and leave the import itself to the person and
-Udibo. An app that stores plaintext passwords exports bcrypt hashes of them;
+Prepare [import records](https://www.udibo.com/docs/identity/user-import)
+from the app's users, including username-only accounts. Hand the file to
+the tenant owner. They open **Users** → **More ways to add** → **Import users**,
+upload the file, check the preview and confirm. You never run any part of
+an import, upload and status included.
+
+An app that stores plaintext passwords exports bcrypt hashes of them;
 an app that already stores supported hashes exports those.
 
 ### Your own authorization server
@@ -307,13 +309,13 @@ behind HTTPS, CSRF protection on the login form, and scope checks on the
 protected routes. Use the `udibo-oauth2` skill from the same plugin or
 discovery index for persistent stores and deployment. If you have only this
 skill, use the package's
-[authorization server guide](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/host-an-authorization-server.md)
+[authorization server guide](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/host-an-authorization-server.md)
 and its
-[hardening checklist](https://github.com/udibo/oauth2/blob/0.126.0/docs/hardening-checklist.md).
+[hardening checklist](https://github.com/udibo/oauth2/blob/0.133.0/docs/hardening-checklist.md).
 
 To split sign-in from the app, as Phase B does, run a separate issuer on the
 package. For a no-account rehearsal, use the package's
-[development identity provider](https://github.com/udibo/oauth2/blob/0.126.0/typescript/docs/guides/run-a-local-identity-provider.md).
+[development identity provider](https://github.com/udibo/oauth2/blob/0.133.0/typescript/docs/guides/run-a-local-identity-provider.md).
 Each example's step-3 tests start one on a free port.
 
 ### Migrating between authorization servers
