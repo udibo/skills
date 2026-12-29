@@ -42,12 +42,12 @@ export async function chatGptBundle(root: string, connection: Connection = "docs
     const name = path.slice(PLUGIN_DIR.length + 1);
     if (name === ".codex-plugin/plugin.json") {
       const manifest = JSON.parse(bytes.toString());
-      manifest.description = "Add and test sign-in, protect APIs and plan migrations with Udibo Identity and @udibo/oauth2.";
+      manifest.description = "Add web and mobile sign-in, protect APIs, check deployments and plan migrations with Udibo Identity and @udibo/oauth2.";
       manifest.interface.longDescription = SKILL_SUMMARY + " " + description;
       manifest.interface.capabilities = identity
         ? ["Check sign-in endpoints", "Check application and API configuration"]
         : ["Search public docs", "Read public docs"];
-      const publication = { release_notes: "Adds five frontend guides, browser testing, enterprise access checks and three migration guides. " + description };
+      const publication = { release_notes: "Adds native sign-in, project CLI checks, directory reconciliation and a customer admin widget. " + description };
       manifest.extensions = { "com.openai": { review, publication } };
       files[name] = stableJson(manifest);
     } else if (name === ".mcp.json") {

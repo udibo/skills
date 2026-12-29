@@ -22,6 +22,9 @@ and the skill then follows the person's choice. The
 | [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Routes an existing web app to one of [12 bundled guides](skills/udibo-add-to-project/references/) for sign-in or API protection. Keeps an existing issuer. |
 | [`udibo-fix-sign-in`](skills/udibo-fix-sign-in/SKILL.md) | Traces a redacted error to a failed check and verifies a minimal repair locally. |
 | [`udibo-connect-frontend`](skills/udibo-connect-frontend/SKILL.md) | Connects React, Vue, Nuxt, SvelteKit or TanStack Start to a same-origin backend that keeps tokens on the server. |
+| [`udibo-connect-mobile`](skills/udibo-connect-mobile/SKILL.md) | Connects React Native or Expo to a public-client sign-in flow with an external browser, an app backend and a revocable app session. |
+| [`udibo-admin-cli`](skills/udibo-admin-cli/SKILL.md) | Checks deployment settings, adds limited reads to an existing operator CLI and previews create-only provisioning. |
+| [`udibo-enterprise`](skills/udibo-enterprise/SKILL.md) | Reconciles an existing directory with app access and builds an organization admin page and invitation widget. |
 | [`udibo-test-sign-in`](skills/udibo-test-sign-in/SKILL.md) | Exercises login, session isolation, CSRF, logout and API denials in Playwright with invented users. |
 | [`udibo-manage-identity`](skills/udibo-manage-identity/SKILL.md) | Checks application settings with consent. Covers organization access, SSO rollout and fresh MFA proof. |
 | [`udibo-migrate-from-provider`](skills/udibo-migrate-from-provider/SKILL.md) | Rehearses account mapping, access checks and rollback for Firebase Auth, Cognito and Supabase Auth. |
@@ -33,9 +36,9 @@ and the skill then follows the person's choice. The
 
 ## Install the Udibo plugin
 
-The [0.2.0 install guide](plugins/udibo/README.md) covers Claude Code and
+The [0.3.0 install guide](plugins/udibo/README.md) covers Claude Code and
 Codex. The commands use the release tag once the owner publishes it. One
-plugin includes all twelve skills, their references and separate
+plugin includes all fifteen skills, their references and separate
 [docs and Identity connections](#what-the-plugin-connects-to). The three skills under
 `test/fixtures/` are placeholders used by tests.
 
@@ -454,6 +457,14 @@ starting full framework routers. The browser test uses an invented user
 selected by the fixture issuer. The Identity examples check authorization
 and step-up decisions in memory. Migration fixtures check synthetic mapping
 examples and recovery rules. Hosted account operations stay with the owner.
+
+The mobile fixtures use the real public-client code exchange, PKCE and
+signed identity tokens from the package's in-memory test tenant. OS link
+delivery and the native HTTP adapters use test doubles. Verify associations,
+browser return, cancellation and cold launches on actual devices before
+deploying. The administration examples run in temporary project directories
+with invented records. The enterprise replay uses test directory data and
+a browser. Neither requires a live organization.
 
 - **Conventions a skill follows so it can be replayed.** Every command the
   agent or the person runs is in a fenced block marked `sh` (or `bash`,

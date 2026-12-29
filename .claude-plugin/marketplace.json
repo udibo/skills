@@ -9,7 +9,7 @@
     {
       "name": "udibo",
       "source": "./plugins/udibo",
-      "description": "Add and test sign-in, protect APIs, check Identity configuration with permission and plan migrations with Udibo Identity and @udibo/oauth2."
+      "description": "Add web and mobile sign-in, protect APIs, check deployments, integrate an existing directory and plan migrations with Udibo Identity and @udibo/oauth2."
     }
   ]
 }

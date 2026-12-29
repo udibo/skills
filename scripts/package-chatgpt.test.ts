@@ -24,7 +24,7 @@ test.each(["docs", "identity"] as const)("the %s download contains only neutral 
   const files = unzipSync(zip);
   const text = (name: string): string => Buffer.from(files[name]!).toString();
   const manifest = JSON.parse(text(".codex-plugin/plugin.json"));
-  expect(manifest).toMatchObject({ name: "udibo", version: "0.2.0", skills: "./skills/", mcpServers: "./.mcp.json" });
+  expect(manifest).toMatchObject({ name: "udibo", version: "0.3.0", skills: "./skills/", mcpServers: "./.mcp.json" });
   const cases = manifest.extensions["com.openai"].review.test_cases;
   expect(cases.positive).toHaveLength(5);
   expect(cases.negative).toHaveLength(3);
@@ -62,7 +62,8 @@ test.each(["docs", "identity"] as const)("the %s download contains only neutral 
   }
   const expected = [".codex-plugin/plugin.json", ".mcp.json", "assets/icon.png", "LICENSE", "README.md"];
   const { skills } = await collectSources({ ...repositorySources(process.cwd()), channel: "no-recommendation" });
-  expect(skills).toHaveLength(12);
+  expect(skills).toHaveLength(15);
+  expect(skills.flatMap(skill => skill.files)).toHaveLength(50);
   for (const [path, bytes] of await renderOutputs(skills)) {
     if (!path.startsWith(PLUGIN_DIR + "/skills/")) continue;
     const name = path.slice(PLUGIN_DIR.length + 1);

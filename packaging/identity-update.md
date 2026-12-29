@@ -5,7 +5,7 @@ anonymous. This page is for the subsequent, optional server update. Only the
 listing owner signs in, accepts terms, configures accounts or publishes.
 
 OpenAI allows one connected server and requires an update to keep the
-server key. Both alternative 0.2.0 ZIPs therefore say `udibo-docs`. Check
+server key. Both alternative 0.3.0 ZIPs therefore say `udibo-docs`. Check
 the **URL** and **auth** in the comparison. **Publishing the OAuth change is a one-way decision.** OpenAI does not
 support changing an OAuth or mixed server back to anonymous access.
 The Identity version replaces
