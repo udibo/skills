@@ -3,7 +3,7 @@ name: udibo-migrate-from-clerk
 description: Move a server-rendered React Router app from @clerk/react-router to @udibo/oauth2 in two phases. Phase A replaces Clerk's SDK with a server-held session and keeps Clerk as the issuer through a Clerk OAuth application. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing React Router app that signs in with @clerk/react-router.
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   targets: "@udibo/oauth2@0.137.1, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Clerk"
@@ -299,6 +299,21 @@ through the app's configuration. The app's code does not change. The person can 
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
+Before upload, have the owner check the converted file against the source.
+Use `"hadSecondFactor": true` for prior second-factor use or unknown status.
+Use `false` only when certain the person never used one. For missing answers
+the owner chooses **Not sure** in the dashboard. Record individual answers
+when they differ. Evidence of enrollment takes precedence. Never include
+authenticator secrets or backup codes.
+
+For prior or uncertain enrollment, the person must sign in with the old
+password, use the code sent to the original verified email address, then
+set up and confirm a new authenticator before app access. A password reset,
+email link or social sign-in cannot replace these checks. If the old password
+cannot be checked, the inbox is missing, changed, unverified or inaccessible,
+or the old issuer returns `mfa_required`, arrange administrator help with
+independent identity verification before switching.
+
 Prepare the import records from Clerk's export. The person downloads the CSV
 from the Clerk Dashboard, under Settings, User exports; only that export
 carries password digests. The import itself is the person's step: an owner of
@@ -365,8 +380,9 @@ Before promising anything, confirm the source schema on a synthetic export.
 - Only Clerk's dashboard CSV carries password digests. Its Backend API and CLI
   exports leave them out.
 - Digests from other hashers, such as `argon2`, `scrypt_firebase` and `phpass`,
-  do not import. Those accounts arrive without a password and sign in through
-  the destination's recovery or passwordless sign-in.
+  do not import. Consider passwordless sign-in only if the destination
+  allows it and the person is known to have had no second factor. Arrange
+  help for everyone else whose old password cannot be checked.
 - Authenticator enrollments, sessions, phone numbers and extra email addresses
   do not transfer.
 - Keep a mapping from each Clerk user ID to the destination account for the
@@ -380,7 +396,8 @@ users follows that destination's own import. This skill does not attempt it.
 
 Repeat the Phase A checks against the destination with a synthetic user. Also
 check that the subject is the destination's, that signing out and back in
-behaves as the destination documents, that an imported test account signs in
-with its Clerk password, and that restoring the Clerk settings still signs in
+behaves as the destination documents, that an imported account with a
+supported digest can use its Clerk password and complete any required
+second-factor checks, and that restoring the Clerk settings still signs in
 through Clerk. Report the issuer tested, what was checked, and the work still
 owed before Clerk is retired.

@@ -3,7 +3,7 @@ name: udibo-migrate-from-auth0
 description: Move a React single-page app from the Auth0 React SDK to @udibo/oauth2 in two phases. Phase A adopts the package and keeps Auth0 as the issuer. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app that signs in with @auth0/auth0-react.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
@@ -244,6 +244,21 @@ change. The person can consult
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
+Before upload, have the owner check the converted file against the source.
+Use `"hadSecondFactor": true` for prior second-factor use or unknown status.
+Use `false` only when certain the person never used one. For missing answers
+the owner chooses **Not sure** in the dashboard. Record individual answers
+when they differ. Evidence of enrollment takes precedence. Never include
+authenticator secrets or backup codes.
+
+For prior or uncertain enrollment, the person must sign in with the old
+password, use the code sent to the original verified email address, then
+set up and confirm a new authenticator before app access. A password reset,
+email link or social sign-in cannot replace these checks. If the old password
+cannot be checked, the inbox is missing, changed, unverified or inaccessible,
+or the old issuer returns `mfa_required`, arrange administrator help with
+independent identity verification before switching.
+
 Prepare the import records from the Auth0 export. The import itself is the
 person's step: an owner of the tenant uploads the file in the dashboard under
 Users, More ways to add, Import users, reviews the preview of every record and confirms it, as
@@ -256,7 +271,7 @@ The historical tags omit account restrictions. Rehearse only from a clean
 local checkout supplied by the person at the exact commit of the
 [reviewed converter](https://github.com/udibo/migrate-from-auth0-react/tree/8b9e80b8e28d4fccd45ee0237cbd82d131ae34f1).
 Stop if that revision is unavailable or the workspace differs. In that checkout,
-convert a synthetic Auth0 export to passwordless records:
+convert a synthetic Auth0 export to records without passwords:
 
 ```sh
 npm run auth0-to-udibo -- users.json plain.ndjson
@@ -324,9 +339,10 @@ Before promising anything, confirm the source schema on a synthetic export.
   documentation describes a separate support request for hashes. Plan for
   accounts that arrive without a password unless the person already holds the
   hashes.
-- Without a password or a remote password check, an account signs in through the
-  destination's recovery or passwordless sign-in.
-- The step 3 converter writes passwordless import records. It keeps supported
+- Consider passwordless sign-in only for accounts known to have had no
+  second factor and only if the destination allows it. Arrange help for
+  everyone else whose old password cannot be checked.
+- The step 3 converter writes records without passwords. It keeps supported
   social identities by provider and subject. Keep a separate mapping from
   each Auth0 user ID to the destination account for the API's stored data.
   Never link two accounts because their email matches.

@@ -3,6 +3,10 @@
     "udibo-docs": {
       "type": "http",
       "url": "https://mcp.udibo.com/docs"
+    },
+    "udibo-identity": {
+      "type": "http",
+      "url": "https://mcp.udibo.com/identity"
     }
   }
 }

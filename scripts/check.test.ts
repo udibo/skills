@@ -134,14 +134,15 @@ describe("verifyDist allows only the files the build writes", () => {
     expect(await verifyDist(distDir)).toEqual([`${file}: not produced by the build`]);
   });
 
-  test("rejects a docs connector pointed at a different endpoint", async () => {
+  test("rejects either connector pointed at a different endpoint", async () => {
     await using dir = await tempDir();
     const distDir = await builtPlaceholders(dir.path);
     const file = "plugin-marketplace/plugins/udibo/.mcp.json";
-    await writeFile(path.join(distDir, file), JSON.stringify({
-      mcpServers: { "udibo-docs": { type: "http", url: "https://example.org/docs" } },
-    }));
-    expect(await verifyDist(distDir)).toEqual([`${file}: differs from what the build produces`]);
+    const original = await readFile(path.join(distDir, file), "utf8");
+    for (const endpoint of ["docs", "identity"]) {
+      await writeFile(path.join(distDir, file), original.replace("https://mcp.udibo.com/" + endpoint, "https://example.org/" + endpoint));
+      expect(await verifyDist(distDir)).toEqual([`${file}: differs from what the build produces`]);
+    }
   });
 
   test("rejects a plugin manifest rewritten to add hooks", async () => {

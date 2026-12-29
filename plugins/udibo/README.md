@@ -1,7 +1,7 @@
 # Udibo
 
 Add sign-in to a web application, protect an API or diagnose a failed callback.
-The eight skills cover new projects, existing apps, authorization servers and
+The twelve skills cover new projects, existing apps, authorization servers and
 migrations in both directions. The plugin also connects to the public Udibo
 documentation. You can try sign-in with invented users and a local provider.
 
@@ -12,14 +12,14 @@ After the release, use an empty terminal in your project with one of these tools
 ### Claude Code
 
 ```sh
-claude plugin marketplace add udibo/skills#v0.1.0
+claude plugin marketplace add udibo/skills#v0.2.0
 claude plugin install udibo@udibo
 ```
 
 ### Codex
 
 ```sh
-codex plugin marketplace add udibo/skills@v0.1.0
+codex plugin marketplace add udibo/skills@v0.2.0
 codex plugin add udibo@udibo
 ```
 
@@ -28,11 +28,47 @@ Start a new session. Check the plugin list for Udibo, then try one of these requ
 - “Plan a local sign-in for this Django app. Keep the existing sessions.”
 - “Protect the reports API with the current issuer and a read scope.”
 - “The callback says Correlation failed. What should I check first?”
+- “Test logout in two isolated Playwright sessions using invented users.”
+- “Check whether a billing member of one team can read another team's records.”
+- “Plan a migration from a Cognito user pool with no exportable passwords.”
 
 The existing-project skill covers Hono, React Router on Hono, Express, Next.js,
 FastAPI, Django, Go net/http, Spring Boot, ASP.NET Core, Laravel, Rails and axum.
 It includes versioned examples. Check the plan and dependency versions before
-changing a project. The plugin cannot administer tenants or move accounts.
+changing a project. The frontend guides cover React, Vue, Nuxt, SvelteKit
+and TanStack Start alongside a same-origin session backend.
+
+## Optional Identity connection
+
+Installation grants no access to a tenant. On clients supporting OAuth
+client ID metadata, select the Identity connection and sign in through the
+client. In Claude Code, open `/mcp` and select the Identity server to
+authenticate. Confirm the tenant, environment and requested permissions.
+Grant only the specific read permissions needed. Some clients request
+all advertised scopes. Use **Choose for each area** and select
+**View** for **Applications** only. Hide people's details. Leave change
+boxes clear, since custom changes can run without approval. Stop if you
+cannot limit access. Try “Check the discovery URL for my Reports pilot
+application in this test tenant. Make no changes.”
+
+In Codex CLI 0.172.0-alpha.2 you can request just application reads.
+The client also requests offline access. Inspect the consent screen.
+
+```sh
+codex mcp login udibo-identity --oauth-client-registration cimd --scopes identity:applications:read
+```
+
+The client must be permitted by the tenant. Codex is unverified.
+The application read scope includes credential identifiers and lifecycle
+dates, never the secret values. Additional tenant read access can include
+team, administrator, security and billing data within your permissions.
+
+This connection sends authorized requests to https://mcp.udibo.com/identity
+and returns tenant data to your client. Depending on consent, it can also
+request changes or send invitations. Choose confirmation for every change and review each effect
+in the dashboard before approval and revoke access when finished. If the client cannot sign in
+or the server is unavailable, use the dashboard directly. Never paste a key
+into chat. Codex installation does not establish OAuth compatibility.
 
 ## Privacy
 

@@ -3,7 +3,7 @@ name: udibo-migrate-from-oauth2-server
 description: Move an Express authorization server from oauth2-server 3.x or @node-oauth/oauth2-server 5.x to @udibo/oauth2 in two phases. Phase A replaces the library and keeps the same server, clients and users. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app built on oauth2-server's model functions, directly or through express-oauth-server.
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
   targets: "@udibo/oauth2@0.137.1, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
@@ -236,8 +236,9 @@ Tell the person about these differences before they approve, and test each:
   authenticates spends the code.
 - **An authorize request with an unregistered `redirect_uri` gets 400
   `unauthorized_client`.**
-- **A request without `scope` gets the default scope** that the token policy's
-  `acceptedScope` gives.
+- **Only an authorization request without `scope` can get the interactive
+  default.** On refresh, preserve the original grant when scope is omitted.
+  Never add scope to a legacy grant that had none.
 - **Revocation, introspection and the metadata document are new endpoints.**
   Allow introspection only for a confidential client asking about its own
   token. A public client is refused there with 401 `invalid_client`.
@@ -307,6 +308,21 @@ callback URL and the audience through the app's configuration. The person can co
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
+Before upload, have the owner check the converted file against the source.
+Use `"hadSecondFactor": true` for prior second-factor use or unknown status.
+Use `false` only when certain the person never used one. For missing answers
+the owner chooses **Not sure** in the dashboard. Record individual answers
+when they differ. Evidence of enrollment takes precedence. Never include
+authenticator secrets or backup codes.
+
+For prior or uncertain enrollment, the person must sign in with the old
+password, use the code sent to the original verified email address, then
+set up and confirm a new authenticator before app access. A password reset,
+email link or social sign-in cannot replace these checks. If the old password
+cannot be checked, the inbox is missing, changed, unverified or inaccessible,
+or the old issuer returns `mfa_required`, arrange administrator help with
+independent identity verification before switching.
+
 Prepare [import records](https://www.udibo.com/docs/identity/user-import)
 from the app's users, including username-only accounts. Hand the file to
 the tenant owner. They open **Users** → **More ways to add** → **Import users**,
@@ -357,7 +373,8 @@ For the users:
 - Freeze account and password changes from the export to the cutover, or
   plan a second export for the users who changed.
 - Usernames must be unique after trimming, and usable for sign-in. Records
-  without an email address sign in by username and need a recovery plan.
+  without an email address need a recovery plan. For prior or unknown
+  second-factor enrollment, a username alone cannot satisfy the inbox check.
 - bcrypt reads only the first 72 bytes of a password. Count the longer
   passwords without logging them, and arrange recovery for those users.
 - The export file is a credential. Write it to a private directory outside
