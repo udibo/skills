@@ -25,10 +25,15 @@ independently and in the coding plugin. Both ZIPs use the same neutral skills.
    Confirm public signup, supported regions, disclosure, domain proof, support
    and reviewer requirements. Stop if a requirement has changed.
 2. Reserve an isolated reviewer account and two disposable tenants with
-   invented data only. In the selected tenant create a public test app named
+   invented data only. Select an organization-owned tenant that permits
+   the client and offers a custom role under **Team access**. If the role
+   is unavailable, stop. In that tenant create a public test app named
    **Reports pilot** and a resource named **Reports API**. Record its public
-   identifier and permission keys. Give the reviewer only application read
-   permission. Keep login details in the vendor's private review fields.
+   identifier and permission keys. In that tenant alone, give the reviewer
+   `identity.tenant.read` for dashboard access and `identity.applications.read`
+   for application details. Give them no access to the other tenant. This
+   dashboard role is separate from the single application read scope at
+   consent. Keep login details in the vendor's private review fields.
 3. Open [Plugins](https://platform.openai.com/plugins) and select the existing
    Udibo listing. Upload the reviewed Identity ZIP as the next version. Under
    **MCP** open **New configuration detected**. Confirm the same key, OAuth
@@ -42,13 +47,19 @@ independently and in the coding plugin. Both ZIPs use the same neutral skills.
 
 1. Select **Stage Update**. Under **Staged**, complete any domain check and
    choose **Connect**. Select the test tenant. A client may request additional
-   access during discovery. Select **Choose for each area**, then only
-   **Applications → View**. Hide people's details. Check the final consent
+   access during discovery. Select **Choose for each area**. Clear every
+   permission except **Applications → View**, including preselected ones.
+   Hide people's details. Check the final consent
    summary. Revoke and stop on unintended access. Application reads include
    credential IDs and lifecycle dates. Returned data enters ChatGPT.
 2. Wait for the staged scan. Open **Findings**. Inspect the actual tools and
    annotations. The requested scope alone does not filter the published
-   catalog. Defer publication if the connection can make changes, return
+   catalog. With the test grant, the six expected tools are
+   `listApplications`, `getApplication`, `getApplicationOverview`,
+   `listApplicationSecrets` (identifiers and dates only),
+   `listProtectedResources` and `getProtectedResource`. You do not need to
+   request credential metadata to check the catalog. Defer publication
+   if the connection can make changes, return
    unrelated tenant or personal data, or invoke tools beyond the reviewed
    access. Never broaden the reviewer role to clear a failure.
 3. Run the [five positive and three negative cases](review-identity.json).

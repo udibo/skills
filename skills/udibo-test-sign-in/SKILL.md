@@ -3,7 +3,7 @@ name: udibo-test-sign-in
 description: Add or debug Playwright regression tests for OAuth and OpenID Connect sign-in, session isolation, CSRF, sign-out and protected API refusals. Use a local issuer and fictional users.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   targets: "@udibo/oauth2@0.137.1, playwright@1.65.1"
 ---
 

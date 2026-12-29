@@ -3,7 +3,7 @@ name: udibo-add-to-project
 description: Add browser sign-in, a server-side session or a protected API to an existing app. Covers Hono, React Router on Hono, Express, Next.js, FastAPI, Django, Go net/http, Spring Boot, ASP.NET Core, Laravel, Rails and axum. Keep the current issuer during adoption.
 license: MIT
 metadata:
-  version: "0.5.2"
+  version: "0.5.3"
   targets: "@udibo/oauth2@0.137.1, hono@4.13.17"
 ---
 

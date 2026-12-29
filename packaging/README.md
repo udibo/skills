@@ -58,7 +58,9 @@ The client also requests offline access. Inspect the consent screen.
 codex mcp login udibo-identity --oauth-client-registration cimd --scopes identity:applications:read
 ```
 
-The client must be permitted by the tenant. Codex is unverified.
+The tenant must permit your client. Udibo treats Codex and Claude Code
+with loopback callbacks as unverified. If your tenant requires a verified
+client, use the dashboard and keep the restriction in place.
 The application read scope includes credential identifiers and lifecycle
 dates, never the secret values. Additional tenant read access can include
 team, administrator, security and billing data within your permissions.

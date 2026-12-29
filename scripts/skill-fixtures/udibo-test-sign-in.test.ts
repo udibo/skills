@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -13,6 +14,7 @@ import { Hono } from "hono";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { fixtureProject, pinProblems, readSkillDocument, runNode, stopAllProcesses, writeFileBlocks } from "../lib/fixture.ts";
+import { fencedBlocks } from "../lib/markdown.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const document = await readSkillDocument(path.join(ROOT, "skills", "udibo-test-sign-in"));
@@ -30,7 +32,8 @@ async function listen(app: Hono) {
 
 // The app and issuer stay bound while their assigned origins are registered. Record
 // only route names and outcomes, never query strings, cookies, tokens or bodies.
-async function fixture(subject = "user-1") {
+type Flow = "follow" | "manual" | "manual-outage";
+async function fixture(subject = "user-1", flow: Flow = "follow") {
   const resources = new AsyncDisposableStack();
   try {
     const provider = new Hono();
@@ -57,6 +60,7 @@ async function fixture(subject = "user-1") {
       authRequestStorage: new MemoryAuthRequestStorageFactory(),
     });
     const outcomes: string[] = [];
+    const redirect = flow === "follow" ? "follow" : "manual";
     app.use("*", async (c, next) => {
       await next();
       outcomes.push(`${c.req.method} ${c.req.path} ${c.res.status}`);
@@ -69,14 +73,17 @@ async function fixture(subject = "user-1") {
       return c.html(`<button>Sign out</button>
         <script>
           document.querySelector("button").onclick = async () => {
-            const response = await fetch("/auth/logout", { method: "POST", headers: { "X-CSRF": "1" } });
-            if (response.ok) location.reload();
+            const response = await fetch("/auth/logout", {
+              method: "POST", headers: { "X-CSRF": "1" }, redirect: "${redirect}",
+            });
+            if (response.ok || response.type === "opaqueredirect") location.reload();
           };
         </script>`);
     });
     app.get("/me", async (c) => {
       c.header("Cache-Control", "private, no-store");
       const session = await bff.readSession(c);
+      if (flow === "manual-outage" && outcomes.includes("POST /auth/logout 303")) return c.body(null, 503);
       if (!session.isAuthenticated || !session.user) return c.body(null, 401);
       return c.json({ sub: session.user.sub });
     });
@@ -98,9 +105,20 @@ async function fixture(subject = "user-1") {
   }
 }
 
-async function browserTest(origin: string, issuer: string) {
+async function browserTest(origin: string, issuer: string, flow: Flow = "follow") {
   await using project = await fixtureProject(ROOT);
-  await writeFileBlocks(project.path, document.files);
+  const files = document.files.map(file => ({ ...file }));
+  if (flow !== "follow") {
+    const guide = await readFile(path.join(ROOT, "skills/udibo-test-sign-in/references/playwright.md"), "utf8");
+    const [manual] = fencedBlocks(guide).filter(block => block.language === "js" && !block.title);
+    const script = files.find(file => file.path === browserFile)!;
+    const start = script.contents.indexOf("const [logout]");
+    const end = script.contents.indexOf('await first.getByRole("link"', start);
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    script.contents = script.contents.slice(0, start) + manual!.lines.join("\n") + "\n" + script.contents.slice(end);
+  }
+  await writeFileBlocks(project.path, files);
   return await runNode([browserFile, origin, issuer], {
     cwd: project.path,
     env: {
@@ -121,9 +139,9 @@ describe("udibo-test-sign-in", () => {
     expect(await pinProblems(ROOT, document)).toEqual([]);
   });
 
-  test("drives a real browser through the callback, CSRF refusals, isolation and logout", async () => {
-    await using local = await fixture();
-    const result = await browserTest(local.origin, local.issuer);
+  test.each(["follow", "manual"] as const)("drives real login, CSRF, isolation and logout with %s redirects", async flow => {
+    await using local = await fixture("user-1", flow);
+    const result = await browserTest(local.origin, local.issuer, flow);
     expect(result).toEqual({ code: 0, signal: null, timedOut: false, stdout: "", stderr: "" });
     expect(local.outcomes.filter((event) => !event.startsWith("GET / "))).toEqual([
       "GET /auth/session 200", "GET /me 401",
@@ -136,6 +154,15 @@ describe("udibo-test-sign-in", () => {
       "GET /orders 401", "POST /auth/logout 303",
       "GET /auth/session 200", "GET /me 401",
     ]);
+  }, 60_000);
+
+  test("a manual redirect and signed-out UI cannot hide a failed protected read", async () => {
+    await using local = await fixture("user-1", "manual-outage");
+    expect(await browserTest(local.origin, local.issuer, "manual-outage")).toEqual({
+      code: 1, signal: null, timedOut: false, stdout: "", stderr: "Failed at protected access after logout\n",
+    });
+    expect(local.outcomes.slice(-2)).toEqual(["GET /auth/session 200", "GET /me 503"]);
+    expect(local.outcomes).toContain("POST /auth/logout 303");
   }, 60_000);
 
   test("a successful login as a different fictional subject fails without printing private data", async () => {

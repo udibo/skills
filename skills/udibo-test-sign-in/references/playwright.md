@@ -132,6 +132,31 @@ Run within that supervisor. A nonzero exit identifies the failing stage.
 node tests/sign-in.mjs "$TEST_APP_ORIGIN" "$TEST_ISSUER_ORIGIN"
 ```
 
+## A manual redirect after a logout POST
+
+The example above observes a followed 303. With request routing and
+`redirect: "manual"`, Chromium can apply the response cookies and return
+an opaque redirect without a Playwright response event. Keep the host
+allowlist and the application's redirect policy intact.
+
+For that client only, replace the block from `const [logout]` through
+the 303 assertion with this request check. Arm it before clicking.
+
+```js
+const [logoutRequest] = await Promise.all([
+  first.waitForRequest(r => r.url() === app + "/auth/logout" && r.method() === "POST"),
+  signOut.click(),
+]);
+assert.ok(logoutRequest.headers()["x-csrf"] === "1");
+assert.ok(logoutRequest.headers().origin === app);
+```
+
+In the local server fixture, record only method, path and status after
+routing. **Require the guarded POST to return 303 there** and retain
+the earlier unguarded 403. Keep the UI, reload, session and protected
+401 assertions. Neither an opaque redirect nor a button change proves
+logout. Fail on an unavailable session service. Do not log headers.
+
 ## Bearer API checks in the server test
 
 Import this helper into the local server test. Call
