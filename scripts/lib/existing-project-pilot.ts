@@ -20,7 +20,7 @@ export async function replayExistingProject(files: FileBlock[], framework: strin
     if (!origin) throw new Error("Missing app origin");
     return origin;
   };
-  {
+  async function checkBaseline() {
     await using baseline = await startNode(["--input-type=module", "-e", 'import { start } from "./server.mjs"; start();'], {
       cwd: project.path, env: { ...process.env, FIXTURE_FRAMEWORK: framework }, ready,
     });
@@ -29,16 +29,24 @@ export async function replayExistingProject(files: FileBlock[], framework: strin
     assert.equal((await fetch(url + "/records/north")).status, 401);
     assert.equal((await fetch(url + "/pilot-auth/login")).status, 404);
   }
-  await writeFileBlocks(project.path, files);
-  assert.equal(await readFile(entry, "utf8"), original);
-
   const callback = "http://localhost:3000/pilot-auth/callback";
   const idpConfig = {
     clients: [{ id: "fixture-client", secret: "development-only", redirectUris: [callback], grants: ["authorization_code", "refresh_token"] }],
     users: [{ id: "fixture-person", username: "fixture", password: "development-only", claims: { name: "Fixture Person" } }],
   };
-  await writeFile(path.join(project.path, "idp.json"), JSON.stringify(idpConfig));
-  await using provider = await startProvider(project.path, ["idp", "dev", "--port", "0", "--config", "idp.json"]);
+  // Only the pilot needs the issuer. Start it separately while exercising
+  // the unmodified app. Settle both starts so a failure cannot leak a process.
+  await using identity = await fixtureProject(root);
+  await writeFile(path.join(identity.path, "idp.json"), JSON.stringify(idpConfig));
+  const [baseline, issuerStart] = await Promise.allSettled([
+    checkBaseline(),
+    startProvider(identity.path, ["idp", "dev", "--port", "0", "--config", "idp.json"]),
+  ]);
+  if (issuerStart.status === "rejected") throw issuerStart.reason;
+  await using provider = issuerStart.value;
+  if (baseline.status === "rejected") throw baseline.reason;
+  await writeFileBlocks(project.path, files);
+  assert.equal(await readFile(entry, "utf8"), original);
   const { issuer, clients, users } = parseBanner(provider.stdout(), idpConfig);
   const client = clients.find((value) => value.secret && value.redirectUris.includes(callback));
   const user = users[0];

@@ -44,23 +44,73 @@ interactive sign-in. A bearer scheme cannot create a browser session.
 
 ## Protected API
 
-Create a `JwksTokenReader<Caller, Person>` with trusted `Issuer`, `Audience`
-and `Jwks`. Map verified claims using `GetClientAsync` and `GetUserAsync`.
-Register the scheme and policy before Build. Preserve the browser default
-scheme in a mixed app by using the parameterless overload.
-`RequireScope` selects the resource scheme for this policy.
+Use the typed API directly, without runtime reflection. This example
+accepts **only a registered service** from an issuer that sets both
+`client_id` and `sub` to that service's ID for client credentials and keeps
+user IDs separate. Confirm that contract first. Match the exact issuer
+(including any trailing slash), JWKS URL, audience, algorithm, client ID
+and required scope from trusted configuration. Never derive them from a
+token or request.
+
+In a .NET 10 web project with implicit usings, merge the registrations
+before the existing `Build()` and the middleware and route after it. Keep
+the record declarations after all top-level statements.
 
 ```csharp
+using Udibo.OAuth2;
+using Udibo.OAuth2.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+var issuer = new Uri("https://issuer.example");
+var jwks = new Uri("https://issuer.example/jwks");
+HttpClient? keys = null;
+
+const string serviceId = "reports-service";
+var reader = new JwksTokenReader<Caller, Person>(new()
+{
+    Issuer = issuer, Audience = "https://api.example", Jwks = jwks,
+    Algorithms = [SigningAlgorithm.ES256], TrustedHttpClient = keys
+}, new()
+{
+    GetClientAsync = (claims, _) => Task.FromResult<Caller?>(
+        claims.GetProperty("client_id").GetString() == serviceId &&
+        claims.GetProperty("sub").GetString() == serviceId
+            ? new Caller(serviceId) : null)
+});
 builder.Services.AddAuthentication()
     .AddUdiboOAuth2ResourceServer(new ResourceServer<Caller, Person>(reader));
 builder.Services.AddAuthorizationBuilder().AddPolicy("read", p =>
     p.RequireScope(Scope.Parse("posts:read")));
-```
 
-```csharp
+await using var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGet("/posts", () => "First post").RequireAuthorization("read");
+await app.RunAsync();
+
+internal sealed record Caller(string Id) : IClient;
+internal sealed record Person(string Id) : IUser;
+```
+
+`RequireScope` selects the resource scheme. Parameterless `AddAuthentication()`
+preserves an existing browser default. A service token has no person, so
+leave `GetUserAsync` unset here. For delegated user access, use a separate
+mapping that resolves an allowed client and looks up the verified subject
+in `GetUserAsync`. Require that user explicitly on user-only routes.
+
+For a development-only test with the released local provider, replace just
+the `issuer`, `jwks` and `keys` declarations with these fixed loopback values
+after verifying the registered port and path. Keep the same signature,
+claim and scope checks and bind the app only to loopback. Never enable
+this client for remote discovery or deployment.
+
+```csharp
+if (!builder.Environment.IsDevelopment()) throw new InvalidOperationException();
+var issuer = new Uri("http://127.0.0.1:9000");
+var jwks = new Uri(issuer, "/jwks");
+using var keys = new HttpClient(new SocketsHttpHandler {
+    UseCookies = false, AllowAutoRedirect = false, UseProxy = false
+});
 ```
 
 ## Check the boundary

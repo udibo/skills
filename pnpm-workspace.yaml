@@ -3,3 +3,4 @@ minimumReleaseAgeExclude:
   - "@udibo/*"
 allowBuilds:
   "@anthropic-ai/claude-code": false
+  esbuild: false

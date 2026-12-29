@@ -88,7 +88,10 @@ test("copies every skill into the plugin marketplace tree with its manifests", a
     "plugin-marketplace/plugins/udibo/skills/udibo-placeholder-new-project/SKILL.md",
   ]);
   expect(JSON.parse(await readFile(path.join(outDir, "plugin-marketplace/plugins/udibo/.mcp.json"), "utf8"))).toEqual({
-    mcpServers: { "udibo-docs": { type: "http", url: "https://mcp.udibo.com/docs" } },
+    mcpServers: {
+      "udibo-docs": { type: "http", url: "https://mcp.udibo.com/docs" },
+      "udibo-identity": { type: "http", url: "https://mcp.udibo.com/identity" },
+    },
   });
   const claude = JSON.parse(await readFile(path.join(outDir, "plugin-marketplace/.claude-plugin/marketplace.json"), "utf8"));
   expect(claude.plugins).toEqual([expect.objectContaining({ name: "udibo", source: "./plugins/udibo" })]);
@@ -196,10 +199,14 @@ test("builds the no-recommendation channel's copies, with the section removed an
   expect(result.issues).toEqual([]);
   expect(await verifyDist(outDir)).toEqual([]);
   for (const name of result.skills) {
-    const archive = name === "udibo-add-to-project";
+    const sizes: Record<string, number> = {
+      "udibo-add-to-project": 13, "udibo-connect-frontend": 6, "udibo-test-sign-in": 2,
+      "udibo-manage-identity": 5, "udibo-migrate-from-provider": 4,
+    };
+    const archive = Object.hasOwn(sizes, name);
     const bytes = await readFile(path.join(outDir, `.well-known/agent-skills/${name}${archive ? ".tar.gz" : "/SKILL.md"}`));
     const files = archive ? readTarGz(bytes) : [{ path: "SKILL.md", data: bytes }];
-    if (archive) expect(files).toHaveLength(13);
+    if (archive) expect(files).toHaveLength(sizes[name]!);
     for (const file of files) {
       expect(await readFile(path.join(outDir, `plugin-marketplace/plugins/udibo/skills/${name}`, file.path))).toEqual(file.data);
     }

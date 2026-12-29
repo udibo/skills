@@ -25,7 +25,7 @@ $bff = new Bff(
 );
 ```
 
-Use the installed Symfony bridge to convert both requests and responses.
+Where installed, use the Symfony bridge to convert requests and responses.
 If routing without the full Laravel kernel, preserve the configured
 Illuminate callable dispatcher and any existing middleware.
 
@@ -34,24 +34,64 @@ Illuminate callable dispatcher and any existing middleware.
 Register a singleton `Udibo\OAuth2\Bff\Bff` with the trusted app origin,
 issuer, client ID, ClientHttp, clock and PSR factories. Use separate key
 contexts for EncryptedCookieAuthRequestStorage and EncryptedCookieSessionStore.
-Set `clientSecret` through Secret and `scope` through Scope. Bridge the
-incoming request with Symfony's PSR HTTP message bridge and Nyholm's PSR-17
-factory. Preserve every Set-Cookie field.
+Set `clientSecret` through Secret and `scope` through Scope. Use the app's
+existing PSR-7 conversion. The example below assumes Symfony's PSR HTTP
+message bridge and Nyholm's PSR-17 factory. In a standalone router bind
+the current Illuminate request in the container before dispatch.
 
 ```php
-$handle = function () use ($factory, $bff) {
+use Illuminate\Http\Request;
+use Symfony\Bridge\PsrHttpMessage\Factory\{HttpFoundationFactory, PsrHttpFactory};
+
+$handle = function (Request $request) use ($factory, $bff) {
     $bridge = new PsrHttpFactory($factory, $factory, $factory, $factory);
-    $request = $bridge->createRequest(Request::capture());
-    return (new HttpFoundationFactory())->createResponse($bff->handle($request));
+    $psr = $bridge->createRequest($request);
+    return (new HttpFoundationFactory())->createResponse($bff->handle($psr));
 };
 $router->get('/auth/login', $handle);
 $router->get('/auth/callback', $handle);
+$router->get('/auth/session', $handle);
 $router->post('/auth/logout', $handle);
 ```
 
-Map GET /auth/session to the same handler. Use the existing Laravel router
-and session middleware. Do not remove web CSRF checks. Keep redirects fixed
-and cookies secure.
+Keep the app's Laravel middleware, web CSRF checks, fixed redirects and
+secure cookies. Preserve the raw Cookie header and every Set-Cookie field.
+Send `X-CSRF: 1` from the same-origin browser on session reads and logout.
+Never add the header for the caller on the server.
+
+For an app-owned session check, type the callback with Symfony's response
+base. Both Laravel's plain response and its JSON response extend that base.
+Declaring `Illuminate\Http\Response` would turn a JSON refusal into a type
+error and a 500. This GET example uses Nyholm directly to pass the original
+headers to `readSession` and returns only a sign-in indicator.
+
+```php
+use Illuminate\Http\JsonResponse;
+use Nyholm\Psr7\ServerRequest;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+$router->get('/account', function (\Illuminate\Http\Request $request) use ($origin, $bff): HttpResponse {
+    $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'Cookie'];
+    $psr = new ServerRequest('GET', $origin . '/account', $request->headers->all());
+    try {
+        $state = $bff->readSession($psr);
+    } catch (\Udibo\OAuth2\OAuth2Error) {
+        return new JsonResponse(['error' => 'invalid_session'], 401, $headers);
+    }
+    if (!$state->isAuthenticated) {
+        return new JsonResponse(['error' => 'sign_in_required'], 401, $headers);
+    }
+    if ($request->headers->all('X-CSRF') !== ['1']) {
+        return new JsonResponse(['error' => 'csrf_validation_failed'], 403, $headers);
+    }
+    return new \Illuminate\Http\Response('Signed in', 200, $headers);
+});
+```
+
+Check that no session gets 401, a valid session without the expected
+header gets 403, and both together get 200. `readSession` gives a snapshot
+without refreshing tokens. Use `$bff->protect($server, $scope)` for an API
+that accepts sessions and bearer tokens. Keep bearer-only routes separate.
 
 ## Protected API
 

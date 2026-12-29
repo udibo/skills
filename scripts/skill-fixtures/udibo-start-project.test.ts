@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { fixtureProject, readSkillDocument, runNode, runShell, startNode, stopAllProcesses, writeFileBlocks } from "../lib/fixture.ts";
 import type { FileBlock } from "../lib/fixture.ts";
@@ -61,12 +61,61 @@ function withoutFlag(args: string[], flag: string): string[] {
   return index === -1 ? args : [...args.slice(0, index), ...args.slice(index + 2)];
 }
 
+// Run the documented npm commands once per suite. Only the generated manifest
+// is reusable. Files, settings, sessions and issuers are fresh in each test.
+let moduleManifest: string;
+beforeAll(async () => {
+  await using seed = await fixtureProject(ROOT);
+  await runShell(COMMANDS.init, seed.path);
+  const manifest = path.join(seed.path, "package.json");
+  expect(JSON.parse(await readFile(manifest, "utf8")).name).toBe(path.basename(seed.path).toLowerCase());
+  await runShell(COMMANDS.moduleType, seed.path);
+  moduleManifest = await readFile(manifest, "utf8");
+  expect(JSON.parse(moduleManifest).type).toBe("module");
+});
+
 async function preparedProject(dir: string): Promise<void> {
-  await runShell(COMMANDS.init, dir);
-  await runShell(COMMANDS.moduleType, dir);
+  await writeFile(path.join(dir, "package.json"), moduleManifest, { flag: "wx" });
   await writeFileBlocks(dir, firstFiles());
   await runShell(COMMANDS.envFile, dir);
 }
+
+async function typeCheck(dir: string): Promise<void> {
+  await writeFile(
+    path.join(dir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        target: "ES2024",
+        module: "nodenext",
+        moduleResolution: "nodenext",
+        types: ["node"],
+        strict: true,
+        noUncheckedIndexedAccess: true,
+        erasableSyntaxOnly: true,
+        verbatimModuleSyntax: true,
+        allowImportingTsExtensions: true,
+        noEmit: true,
+        incremental: true,
+      },
+      include: ["*.ts"],
+    }),
+  );
+  const tsc = path.join(ROOT, "node_modules", ".bin", "tsc");
+  await expect(promisify(execFile)(tsc, ["-p", path.join(dir, "tsconfig.json")], { cwd: dir, timeout: 60_000, killSignal: "SIGKILL" })).resolves.toBeDefined();
+}
+
+// Check dependencies from scratch on every run. The seed contains no app or
+// server code, so tsc must check both source files in the actual replay.
+let dependencyInfo: Buffer;
+beforeAll(async () => {
+  await using seed = await fixtureProject(ROOT);
+  await writeFile(path.join(seed.path, "package.json"), moduleManifest, { flag: "wx" });
+  const imports = firstFiles().flatMap((file) => file.contents.split("\n").filter((line) => /^import .* from "[^./]/.test(line)));
+  expect(imports.length).toBeGreaterThan(0);
+  await writeFile(path.join(seed.path, "dependencies.ts"), imports.join("\n"));
+  await typeCheck(seed.path);
+  dependencyInfo = await readFile(path.join(seed.path, "tsconfig.tsbuildinfo"));
+});
 
 afterEach(stopAllProcesses);
 
@@ -102,26 +151,8 @@ describe("udibo-start-project", () => {
   test("the skill's TypeScript type-checks against the pinned packages and runs with type stripping", async () => {
     await using project = await fixtureProject(ROOT);
     await preparedProject(project.path);
-    await writeFile(
-      path.join(project.path, "tsconfig.json"),
-      JSON.stringify({
-        compilerOptions: {
-          target: "ES2024",
-          module: "nodenext",
-          moduleResolution: "nodenext",
-          types: ["node"],
-          strict: true,
-          noUncheckedIndexedAccess: true,
-          erasableSyntaxOnly: true,
-          verbatimModuleSyntax: true,
-          allowImportingTsExtensions: true,
-          noEmit: true,
-        },
-        include: ["*.ts"],
-      }),
-    );
-    const tsc = path.join(ROOT, "node_modules", ".bin", "tsc");
-    await expect(promisify(execFile)(tsc, ["-p", path.join(project.path, "tsconfig.json")], { cwd: project.path, timeout: 60_000, killSignal: "SIGKILL" })).resolves.toBeDefined();
+    await writeFile(path.join(project.path, "tsconfig.tsbuildinfo"), dependencyInfo, { flag: "wx" });
+    await typeCheck(project.path);
   });
 
   test("the provider command starts the provider with the fixed issuer the env example names", async () => {

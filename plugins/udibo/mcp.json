@@ -4,6 +4,10 @@
     "udibo-docs": {
       "type": "streamable-http",
       "url": "https://mcp.udibo.com/docs"
+    },
+    "udibo-identity": {
+      "type": "streamable-http",
+      "url": "https://mcp.udibo.com/identity"
     }
   }
 }

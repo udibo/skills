@@ -18,20 +18,22 @@ const MARKETPLACE_NAME = "udibo";
 const OWNER = { name: "Udibo", url: "https://github.com/udibo" };
 const REPOSITORY = "https://github.com/udibo/skills";
 const MARKETPLACE_DESCRIPTION = "Agent skills for building on Udibo Identity and @udibo/oauth2.";
-const PLUGIN_DESCRIPTION = "Add sign-in, protect an API, diagnose login errors and plan migrations with Udibo Identity and @udibo/oauth2.";
+const PLUGIN_DESCRIPTION = "Add and test sign-in, protect APIs, check Identity configuration with permission and plan migrations with Udibo Identity and @udibo/oauth2.";
 const HOME = "https://www.udibo.com";
 const ICON = "./assets/icon.png";
 const DOCS = "https://mcp.udibo.com/docs";
 const schema = "https://agent-plugins.org/schemas/1.0.0/";
 const asset = (file: string): Buffer => readFileSync(new URL(`../../${file}`, import.meta.url));
 const { version } = JSON.parse(asset("package.json").toString()) as { version: string };
+export const IDENTITY_URL = "https://mcp.udibo.com/identity";
+export const SKILL_SUMMARY = "For developers adding sign-in or protecting an API. Use local guides for twelve server stacks and five frontends, test login in a browser, diagnose a failed callback, check organization access or plan an identity migration.";
 const listing = {
   displayName: "Udibo",
-  shortDescription: "Add and debug sign-in",
-  longDescription: "For developers adding browser sign-in or protecting an API. Match an existing app to a bundled guide for one of twelve stacks, start a local project, troubleshoot a failed login or plan a migration. Search and read public Udibo documentation without an account. The docs connection cannot access tenant settings, change accounts or import users.",
+  shortDescription: "Add, test and debug sign-in",
+  longDescription: SKILL_SUMMARY + " Search public docs without an account. With separate OAuth consent on supported clients, inspect one Identity tenant and request reviewed application changes.",
   developerName: OWNER.name,
   category: "Developer Tools",
-  capabilities: ["Search public docs", "Read public docs"],
+  capabilities: ["Search public docs", "Read public docs", "Inspect authorized tenant settings", "Request reviewed changes"],
   websiteURL: HOME,
   supportURL: HOME + "/support",
   privacyPolicyURL: HOME + "/privacy",
@@ -144,10 +146,14 @@ export function renderManifests(listed: boolean): Map<string, Buffer> {
     const put = (name: string, value: unknown): void => {
       outputs.set(`${PLUGIN_DIR}/${name}`, stableJson(value));
     };
-    put(".mcp.json", { mcpServers: { "udibo-docs": { type: "http", url: DOCS } } });
+    const servers = (type: string) => ({
+      "udibo-docs": { type, url: DOCS },
+      "udibo-identity": { type, url: IDENTITY_URL },
+    });
+    put(".mcp.json", { mcpServers: servers("http") });
     put("mcp.json", {
       $schema: schema + "mcp.schema.json",
-      mcpServers: { "udibo-docs": { type: "streamable-http", url: DOCS } },
+      mcpServers: servers("streamable-http"),
     });
     put("plugin.json", {
       $schema: schema + "plugin.schema.json", ...shared, extensions: { "com.openai": { interface: listing } },

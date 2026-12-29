@@ -1,7 +1,7 @@
 {
   "name": "udibo",
-  "version": "0.1.0",
-  "description": "Add sign-in, protect an API, diagnose login errors and plan migrations with Udibo Identity and @udibo/oauth2.",
+  "version": "0.2.0",
+  "description": "Add and test sign-in, protect APIs, check Identity configuration with permission and plan migrations with Udibo Identity and @udibo/oauth2.",
   "author": {
     "name": "Udibo",
     "url": "https://github.com/udibo",
@@ -21,13 +21,15 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Udibo",
-    "shortDescription": "Add and debug sign-in",
-    "longDescription": "For developers adding browser sign-in or protecting an API. Match an existing app to a bundled guide for one of twelve stacks, start a local project, troubleshoot a failed login or plan a migration. Search and read public Udibo documentation without an account. The docs connection cannot access tenant settings, change accounts or import users.",
+    "shortDescription": "Add, test and debug sign-in",
+    "longDescription": "For developers adding sign-in or protecting an API. Use local guides for twelve server stacks and five frontends, test login in a browser, diagnose a failed callback, check organization access or plan an identity migration. Search public docs without an account. With separate OAuth consent on supported clients, inspect one Identity tenant and request reviewed application changes.",
     "developerName": "Udibo",
     "category": "Developer Tools",
     "capabilities": [
       "Search public docs",
-      "Read public docs"
+      "Read public docs",
+      "Inspect authorized tenant settings",
+      "Request reviewed changes"
     ],
     "websiteURL": "https://www.udibo.com",
     "supportURL": "https://www.udibo.com/support",

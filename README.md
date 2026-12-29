@@ -21,6 +21,10 @@ and the skill then follows the person's choice. The
 | [`udibo-start-project`](skills/udibo-start-project/SKILL.md) | Starts a new Hono web app with sign-in through `@udibo/oauth2`, either on a hosted Udibo Identity tenant the person creates or on an authorization server they run, starting on the package's local development identity provider with no account needed. |
 | [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Routes an existing web app to one of [12 bundled guides](skills/udibo-add-to-project/references/) for sign-in or API protection. Keeps an existing issuer. |
 | [`udibo-fix-sign-in`](skills/udibo-fix-sign-in/SKILL.md) | Traces a redacted error to a failed check and verifies a minimal repair locally. |
+| [`udibo-connect-frontend`](skills/udibo-connect-frontend/SKILL.md) | Connects React, Vue, Nuxt, SvelteKit or TanStack Start to a same-origin backend that keeps tokens on the server. |
+| [`udibo-test-sign-in`](skills/udibo-test-sign-in/SKILL.md) | Exercises login, session isolation, CSRF, logout and API denials in Playwright with invented users. |
+| [`udibo-manage-identity`](skills/udibo-manage-identity/SKILL.md) | Checks application settings with consent. Covers organization access, SSO rollout and fresh MFA proof. |
+| [`udibo-migrate-from-provider`](skills/udibo-migrate-from-provider/SKILL.md) | Rehearses account mapping, access checks and rollback for Firebase Auth, Cognito and Supabase Auth. |
 | [`udibo-migrate-from-auth0`](skills/udibo-migrate-from-auth0/SKILL.md) | Moves a React single-page app from the Auth0 React SDK to `@udibo/oauth2` in two phases: first the package against Auth0, then, under a separate approved plan, a new issuer and the users. |
 | [`udibo-migrate-from-clerk`](skills/udibo-migrate-from-clerk/SKILL.md) | Moves a server-rendered React Router app from `@clerk/react-router` to `@udibo/oauth2` in two phases: first the package against Clerk through a Clerk OAuth application, then, under a separate approved plan, a new issuer and the users with their passwords. |
 | [`udibo-migrate-from-oauth2-server`](skills/udibo-migrate-from-oauth2-server/SKILL.md) | Moves an Express authorization server from `oauth2-server` 3.x or `@node-oauth/oauth2-server` 5.x to `@udibo/oauth2` in two phases: first the package on the same server, then, under a separate approved plan, a new issuer and the users. |
@@ -29,10 +33,10 @@ and the skill then follows the person's choice. The
 
 ## Install the Udibo plugin
 
-The [0.1.0 install guide](plugins/udibo/README.md) covers Claude Code and
+The [0.2.0 install guide](plugins/udibo/README.md) covers Claude Code and
 Codex. The commands use the release tag once the owner publishes it. One
-plugin includes all eight skills, their references and a read-only public
-[docs connection](#what-the-plugin-connects-to). The three skills under
+plugin includes all twelve skills, their references and separate
+[docs and Identity connections](#what-the-plugin-connects-to). The three skills under
 `test/fixtures/` are placeholders used by tests.
 
 Every channel is built from the same sources in this repository:
@@ -52,12 +56,14 @@ Every channel is built from the same sources in this repository:
 The portable plugin and MCP manifests target [Agent Plugins 1.0.0](https://agent-plugins.org/).
 The two schemas in `schemas/` come from the canonical URLs in the manifests.
 Build with `pnpm build`, then run `node scripts/package-chatgpt.ts` to
-regenerate the [ChatGPT upload](packaging/udibo-chatgpt.zip). It uses the
-[Codex submission format](https://developers.openai.com/plugins/deploy/submission),
-includes the public docs server with explicit anonymous access, and carries
-the no-recommendation build. Only the ZIP omits skill frontmatter metadata
-that the importer ignores. The tests compare every instruction and the ZIP
-bytes with a fresh build.
+regenerate the [anonymous ChatGPT upload](packaging/udibo-chatgpt.zip) and the
+[later Identity update](packaging/udibo-chatgpt-identity.zip). They are alternatives
+for a single listing. Both use the [Codex submission format](https://developers.openai.com/plugins/deploy/submission)
+and the no-recommendation build. Only the ZIPs omit skill frontmatter metadata
+that the importer ignores. Tests compare every instruction, server configuration
+and ZIP byte with a fresh build. The [update guide](packaging/identity-update.md)
+explains the server change, reviewer cases and rollout checks. The first
+submission stays pinned to the [0.1.0 build](https://github.com/udibo/skills/tree/157652cdd2074bf207bfccb30b810dce57f18789).
 
 ## Skill format
 
@@ -431,13 +437,23 @@ pnpm build
 ### Paired evaluation
 
 See [the first-attempt protocol](evaluation/README.md) for the 36 local
-tasks and the two evaluation arms. The fixtures and judge live outside
-the installed plugin.
+tasks and the two evaluation arms. The [follow-up challenge](evaluation/challenge/README.md)
+has its own matched apps, controls and results. The fixtures and judges live
+outside the installed plugin.
 
 ### Fixture replays
 
-Every skill's steps are replayed by the tests, on GitHub-hosted runners with no
-secrets and no model calls, so a skill whose steps stop working fails CI.
+The replays run on GitHub-hosted runners with no secrets or model calls.
+Prepare the pinned migration projects and Chromium versions as in
+[CI](.github/workflows/ci.yml). On a local machine the browser fixtures
+use the Chromium revision from Playwright 1.65.1.
+
+Frontend tests mount the five example components with their renderers.
+They exercise server rendering and hydration against a local BFF, without
+starting full framework routers. The browser test uses an invented user
+selected by the fixture issuer. The Identity examples check authorization
+and step-up decisions in memory. Migration fixtures check synthetic mapping
+examples and recovery rules. Hosted account operations stay with the owner.
 
 - **Conventions a skill follows so it can be replayed.** Every command the
   agent or the person runs is in a fenced block marked `sh` (or `bash`,
@@ -637,6 +653,13 @@ and `fetch` sends the page identifier to retrieve. Both read published
 documentation without a Udibo account. Supply public documentation topics or
 page identifiers only. The connector starts no local process and takes no
 credentials. [Docs endpoint guide](https://www.udibo.com/docs/identity/connect-assistant).
+
+The optional Identity endpoint at `https://mcp.udibo.com/identity` requires
+separate OAuth consent. Review the tenant and requested access. Start with
+view access. Use a client that supports the server's OAuth client metadata
+flow. Public documentation and all bundled skills work independently of
+Identity. If a client cannot authenticate, check settings in the dashboard.
+The plugin includes no credentials, hooks or local MCP program.
 
 ### Installing a release
 

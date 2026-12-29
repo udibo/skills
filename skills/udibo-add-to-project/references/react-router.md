@@ -45,6 +45,22 @@ Authorize in the loader before data access. Use a private, no-store response
 and omit tokens from all loader and hydration data. If there is no Hono host,
 agree the server adapter before changing the architecture.
 
+### Sign-out controls on a server-rendered page
+
+Keep the current route and its loader. Render the verified subject as text.
+Show a sign-in link for guests and a sign-out button for the signed-in user.
+A static router without hydration needs a client script to bind the button.
+Use the existing same-origin bundle or an allowed external script. Keep
+the CSP in place and never interpolate user data into script text.
+
+Send a same-origin POST to `/auth/logout` with the configured CSRF header
+and value. Preserve the server's origin check. If manually handling a 303,
+follow only a fixed local path back to the signed-out page. Re-read session
+state from the server. Do not treat an opaque redirect, a stale loader or
+a network failure as proof of logout. Keep the UI retryable on failure.
+The bundled `udibo-test-sign-in` guide covers manual redirects and checks
+the protected route after reload.
+
 ## Protected API
 
 Use `JwksTokenReader` from `@udibo/oauth2/server/resource` with a fixed issuer
