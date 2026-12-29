@@ -1,7 +1,7 @@
 # Udibo
 
 Add sign-in to a web application, protect an API or diagnose a failed callback.
-The twelve skills cover new projects, existing apps, authorization servers and
+The fifteen skills cover new projects, existing apps, authorization servers and
 migrations in both directions. The plugin also connects to the public Udibo
 documentation. You can try sign-in with invented users and a local provider.
 
@@ -12,14 +12,14 @@ After the release, use an empty terminal in your project with one of these tools
 ### Claude Code
 
 ```sh
-claude plugin marketplace add udibo/skills#v0.2.0
+claude plugin marketplace add udibo/skills#v0.3.0
 claude plugin install udibo@udibo
 ```
 
 ### Codex
 
 ```sh
-codex plugin marketplace add udibo/skills@v0.2.0
+codex plugin marketplace add udibo/skills@v0.3.0
 codex plugin add udibo@udibo
 ```
 
@@ -31,12 +31,22 @@ Start a new session. Check the plugin list for Udibo, then try one of these requ
 - “Test logout in two isolated Playwright sessions using invented users.”
 - “Check whether a billing member of one team can read another team's records.”
 - “Plan a migration from a Cognito user pool with no exportable passwords.”
+- “Connect our Expo app to sign-in. Test an interrupted browser return.”
+- “Help my CLI check for a callback mismatch before deployment.”
+- “Block access when a directory group changes and test the admin page.”
 
 The existing-project skill covers Hono, React Router on Hono, Express, Next.js,
 FastAPI, Django, Go net/http, Spring Boot, ASP.NET Core, Laravel, Rails and axum.
 It includes versioned examples. Check the plan and dependency versions before
 changing a project. The frontend guides cover React, Vue, Nuxt, SvelteKit
 and TanStack Start alongside a same-origin session backend.
+
+The React Native and Expo examples use the system browser and require
+your app's own backend. The terminal guides provide examples to adapt in
+your project. Live reads require an authorized client. Provisioning is a
+preview only. The enterprise examples use your own directory integration
+and server authorization. Udibo Identity offers OIDC federation and has
+no hosted SCIM endpoint or native SAML federation.
 
 ## Optional Identity connection
 

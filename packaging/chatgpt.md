@@ -1,9 +1,13 @@
 # Udibo in ChatGPT
 
-The twelve bundled skills cover sign-in, APIs, frontend components,
-browser tests, organization access and migration rehearsals. Try “Plan a
+The fifteen bundled skills cover web and native sign-in, APIs, browser
+tests, CLI checks, directory integration and migrations. Try “Plan a
 local sign-in test for my React app using invented accounts.” They use
 bundled instructions and need no local plugin process.
+
+Mobile examples need your app backend. Terminal and enterprise guides
+help you build checks inside your project. Your operator controls live
+administration and your existing directory supplies membership changes.
 
 {{connection}}
 
