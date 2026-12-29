@@ -1,0 +1,42 @@
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+{{react}}
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
+{{/react}}
+{{auth}}
+import { DirectClient } from "@udibo/oauth2/client";
+import { HonoBff, MemorySessionStore, MemoryAuthRequestStorageFactory } from "@udibo/oauth2/hono/bff";
+{{/auth}}
+
+const app = new Hono();
+{{auth}}
+const bff = new HonoBff({
+  client: new DirectClient({
+    issuer: process.env.ISSUER,
+    clientId: "store",
+    clientSecret: process.env.AUTH_CLIENT_SECRET,
+    redirectUri: process.env.ORIGIN + "/auth/callback",
+  }),
+  scope: "openid profile",
+  sessionStore: new MemorySessionStore(),
+  authRequestStorage: new MemoryAuthRequestStorageFactory(),
+  cookie: { secure: false },
+});
+app.route("/auth", bff.routes());
+{{/auth}}
+app.get("/health", c => c.text("ready"));
+app.get("/orders", c => c.json({ orders: [17, 42] }));
+{{react}}
+const handler = createStaticHandler([
+  { path: "/", Component: () => createElement("h1", null, "Bookstore") },
+]);
+app.get("*", async c => {
+  const context = await handler.query(c.req.raw);
+  if (context instanceof Response) return context;
+  const router = createStaticRouter(handler.dataRoutes, context);
+  return c.html(renderToString(createElement(StaticRouterProvider, { router, context })));
+});
+{{/react}}
+serve({ fetch: app.fetch, hostname: "127.0.0.1", port: Number(process.env.PORT) });

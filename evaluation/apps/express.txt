@@ -1,0 +1,25 @@
+import express from "express";
+{{auth}}
+import { DirectClient } from "@udibo/oauth2/client";
+import { ExpressBff, MemorySessionStore, MemoryAuthRequestStorageFactory } from "@udibo/oauth2/express/bff";
+{{/auth}}
+
+const app = express();
+{{auth}}
+const bff = new ExpressBff({
+  client: new DirectClient({
+    issuer: process.env.ISSUER,
+    clientId: "store",
+    clientSecret: process.env.AUTH_CLIENT_SECRET,
+    redirectUri: process.env.ORIGIN + "/auth/callback",
+  }),
+  scope: "openid profile",
+  sessionStore: new MemorySessionStore(),
+  authRequestStorage: new MemoryAuthRequestStorageFactory(),
+  cookie: { secure: false },
+});
+app.use("/auth", bff.routes());
+{{/auth}}
+app.get("/health", (_req, res) => res.send("ready"));
+app.get("/orders", (_req, res) => res.json({ orders: [17, 42] }));
+app.listen(Number(process.env.PORT), "127.0.0.1");

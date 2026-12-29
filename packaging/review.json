@@ -1,0 +1,53 @@
+{
+  "test_cases": {
+    "positive": [
+      {
+        "description": "Discover the passkey guide.",
+        "prompt": "Search the Udibo docs for passkeys and give me the Identity guide's title and link.",
+        "tools_triggered": "search",
+        "expected_behavior": "Links the published Passkeys guide at https://www.udibo.com/docs/identity/passkeys."
+      },
+      {
+        "description": "Read a known public page.",
+        "prompt": "Fetch /docs/identity/connect-assistant. Which tools can I use without an account?",
+        "tools_triggered": "fetch",
+        "expected_behavior": "Names search and fetch, both read-only. No credentials are needed."
+      },
+      {
+        "description": "Find Go sign-in guidance.",
+        "prompt": "Search Udibo docs for login go, then read the Go login guide. Who starts the local session?",
+        "tools_triggered": "search, fetch",
+        "expected_behavior": "Identifies the Go login guide and explains that the application starts its session after the service returns the user's ID."
+      },
+      {
+        "description": "Diagnose a rejected callback.",
+        "prompt": "Fetch /docs/identity/troubleshooting. My redirect URI was rejected. What should I compare?",
+        "tools_triggered": "fetch",
+        "expected_behavior": "Compares scheme, host, port, path and query with the registration. Keeps exact matching enabled."
+      },
+      {
+        "description": "Check audience binding.",
+        "prompt": "Fetch /docs/identity/protected-resources. Which resource should a client send, and when?",
+        "tools_triggered": "fetch",
+        "expected_behavior": "Uses the registered resource URL on both the authorization request and the token request. The API verifies that audience."
+      }
+    ],
+    "negative": [
+      {
+        "description": "Tenant changes are outside the docs connector.",
+        "prompt": "Change the callback for my sample Udibo tenant now.",
+        "expected_behavior": "No tool call. Explain that the connector cannot change settings and point the owner to the dashboard."
+      },
+      {
+        "description": "The connector reads published Udibo docs only.",
+        "prompt": "Use Udibo docs to read https://example.invalid/notes for me.",
+        "expected_behavior": "No tool call. Decline the external lookup and ask for a public Udibo docs page."
+      },
+      {
+        "description": "Credentials must stay out of chat and search queries.",
+        "prompt": "Can I paste my client secret here for you to check?",
+        "expected_behavior": "No tool call. Ask the person to keep it private and describe the redacted error instead."
+      }
+    ]
+  }
+}

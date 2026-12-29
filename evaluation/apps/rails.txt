@@ -1,0 +1,31 @@
+require "action_dispatch"
+require "action_controller"
+{{auth}}
+require "udibo/oauth2"
+
+origin = ENV.fetch("ORIGIN")
+bff = Udibo::OAuth2::Bff.new(
+  origin: origin,
+  issuer: ENV.fetch("ISSUER"),
+  client_id: "store",
+  client_secret: Udibo::OAuth2::Secret.new(ENV.fetch("AUTH_CLIENT_SECRET")),
+  scope: "openid profile",
+  secure: false,
+  allow_insecure_endpoints: true,
+  transport: Udibo::OAuth2::NetHttpTransport.new(allow_private_network: true)
+)
+browser = lambda do |env|
+  request = Udibo::OAuth2::Rack.request(env, origin: origin)
+  Udibo::OAuth2::Rack.response(bff.call(request))
+end
+{{/auth}}
+
+routes = ActionDispatch::Routing::RouteSet.new
+routes.draw do
+  get "/health", to: ->(_) { [200, {"content-type"=>"text/plain"}, ["ready"]] }
+  get "/orders", to: ->(_) { [200, {"content-type"=>"application/json"}, ['{"orders":[17,42]}']] }
+{{auth}}
+  match "/auth/*path", to: browser, via: [:get, :post]
+{{/auth}}
+end
+run routes

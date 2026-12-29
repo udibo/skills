@@ -19,17 +19,21 @@ and the skill then follows the person's choice. The
 | Skill | What it does |
 | ----- | ------------ |
 | [`udibo-start-project`](skills/udibo-start-project/SKILL.md) | Starts a new Hono web app with sign-in through `@udibo/oauth2`, either on a hosted Udibo Identity tenant the person creates or on an authorization server they run, starting on the package's local development identity provider with no account needed. |
-| [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Integrates sign-in into an existing Hono application or React Router app on Hono. When the app already has an issuer, it keeps that issuer for the first phase. |
+| [`udibo-add-to-project`](skills/udibo-add-to-project/SKILL.md) | Routes an existing web app to one of [12 bundled guides](skills/udibo-add-to-project/references/) for sign-in or API protection. Keeps an existing issuer. |
+| [`udibo-fix-sign-in`](skills/udibo-fix-sign-in/SKILL.md) | Traces a redacted error to a failed check and verifies a minimal repair locally. |
 | [`udibo-migrate-from-auth0`](skills/udibo-migrate-from-auth0/SKILL.md) | Moves a React single-page app from the Auth0 React SDK to `@udibo/oauth2` in two phases: first the package against Auth0, then, under a separate approved plan, a new issuer and the users. |
 | [`udibo-migrate-from-clerk`](skills/udibo-migrate-from-clerk/SKILL.md) | Moves a server-rendered React Router app from `@clerk/react-router` to `@udibo/oauth2` in two phases: first the package against Clerk through a Clerk OAuth application, then, under a separate approved plan, a new issuer and the users with their passwords. |
 | [`udibo-migrate-from-oauth2-server`](skills/udibo-migrate-from-oauth2-server/SKILL.md) | Moves an Express authorization server from `oauth2-server` 3.x or `@node-oauth/oauth2-server` 5.x to `@udibo/oauth2` in two phases: first the package on the same server, then, under a separate approved plan, a new issuer and the users. |
 | [`udibo-migrate-from-udibo`](skills/udibo-migrate-from-udibo/SKILL.md) | Plans and rehearses moving a hosted tenant to a different authorization server, including password continuity, a pilot and rollback. |
 | [`udibo-oauth2`](plugins/udibo/skills/udibo-oauth2/SKILL.md) | Runs a local authorization server, connects a server-side client, or protects an API with the installed `@udibo/oauth2` package. |
 
-No version is tagged yet. The three skills under `test/fixtures/` are
-placeholders the tests use; they are not guidance, so don't follow them.
+## Install the Udibo plugin
 
-## How the skills will be installable
+The [0.1.0 install guide](plugins/udibo/README.md) covers Claude Code and
+Codex. The commands use the release tag once the owner publishes it. One
+plugin includes all eight skills, their references and a read-only public
+[docs connection](#what-the-plugin-connects-to). The three skills under
+`test/fixtures/` are placeholders used by tests.
 
 Every channel is built from the same sources in this repository:
 
@@ -45,7 +49,15 @@ Every channel is built from the same sources in this repository:
   the copy from the published tarball pinned in `external-skills.json`.
   [How package-owned skills are verified](#skills-owned-by-another-repository).
 
-Install commands will be added here when the first version is tagged.
+The portable plugin and MCP manifests target [Agent Plugins 1.0.0](https://agent-plugins.org/).
+The two schemas in `schemas/` come from the canonical URLs in the manifests.
+Build with `pnpm build`, then run `node scripts/package-chatgpt.ts` to
+regenerate the [ChatGPT upload](packaging/udibo-chatgpt.zip). It uses the
+[Codex submission format](https://developers.openai.com/plugins/deploy/submission),
+includes the public docs server with explicit anonymous access, and carries
+the no-recommendation build. Only the ZIP omits skill frontmatter metadata
+that the importer ignores. The tests compare every instruction and the ZIP
+bytes with a fresh build.
 
 ## Skill format
 
@@ -369,7 +381,13 @@ then replaces `.cache/external/<name>/` (ignored by git) with the tarball's
 the cache doesn't match the pin, when the skill's `metadata.version` differs
 from the pinned version, or when its `targets` don't name the package.
 Updating the skill means changing the pin, in a pull request like any other
-change. The package skill comes from `@udibo/oauth2`.
+change. For 0.137.1, [the published skill](https://github.com/udibo/oauth2/issues/1915)
+needs a distribution edit. After checking the exact source digest,
+`scripts/lib/oauth2-distribution.ts` restores the three choices, separates
+the removable recommendation, points to bundled instructions and keeps
+security checks mandatory. OpenAI's skill checker excludes `compatibility` from the supported
+headers, so the same requirements appear in the body. The cache, metadata
+and code samples stay intact. The exception applies only to the reviewed bytes.
 
 ### Generated marketplace tree
 
@@ -409,6 +427,12 @@ pnpm build
   and the committed marketplace tree to match the build byte for byte.
 - `node scripts/check.ts --dist dist` also verifies an existing build.
 - `pnpm test` runs the tests, which build the fixtures under `test/fixtures/`.
+
+### Paired evaluation
+
+See [the first-attempt protocol](evaluation/README.md) for the 36 local
+tasks and the two evaluation arms. The fixtures and judge live outside
+the installed plugin.
 
 ### Fixture replays
 
@@ -461,7 +485,7 @@ against its reviewed commit in `test/fixtures/migration-examples/<example>.json`
 and checks out the package-adoption step. Pass a different empty directory
 after the example's name to keep an existing checkout. Sibling worktrees hold
 the steps the replay installs, each with a reviewed lockfile patch that moves
-it to the skill's `@udibo/oauth2` 0.133.0 target. A replay can read
+it to the skill's `@udibo/oauth2` 0.137.1 target. A replay can read
 any pinned file with `git show <step-tag>:<path>` and compare two steps with
 `git diff <first-tag> <second-tag>` in that checkout.
 
@@ -472,7 +496,7 @@ Playwright CLI. It runs the example's profile sign-in check against its
 synthetic local provider. Those preparation steps supply the SPA, API and
 browser dependencies for offline replays. The example's own package version
 (0.114.2) is the baseline. The sibling `auth0-react-skill-target` checkout uses
-the same step with the lockfile patch for the skill's 0.133.0 target. CI runs the same sign-in check on both in a Linux
+the same step with the lockfile patch for the skill's 0.137.1 target. CI runs the same sign-in check on both in a Linux
 network namespace with only loopback available. `sh
 scripts/with-loopback-only.sh <command> ...` runs the command as the original
 user there. The local provider answers CORS for the app's origin itself. The Auth0 skill replay checks the two approval
@@ -493,7 +517,9 @@ The oauth2-server replay covers both of its examples: `oauth2-server`
 and `node-oauth2-server-step-3` worktrees from their patched lockfiles. For
 each example, the replay applies the step 0–1 source edits to the upstream
 app, runs the skill's removal command against the adoption lockfile and runs
-the adoption step's suite on 0.133.0. It then runs the skill's rehearsal
+the adoption step's suite on 0.137.1. Both adoption patches also use
+the current token lifetime option names with the original values. They
+supply the default scope on authorization so refresh can omit it. It then runs the skill's rehearsal
 commands at the import step, offline from the npm cache: install, database
 setup, the suite with its local identity provider, the user export and, for
 PostgreSQL, retiring the users table. It starts PostgreSQL from the runner's
@@ -599,8 +625,8 @@ A version is published by a git tag, `vX.Y.Z`, never by a release branch.
    fails the run unless the tag is `v` plus exactly the `package.json` version
    (`node scripts/check-release.ts`) and the tagged commit is on `main`.
 
-Neither marketplace manifest carries its own version, so the tag is the
-version of a release.
+All plugin manifests take their version from `package.json`. Regenerate
+the marketplace and the ChatGPT ZIP together before reviewing a tag.
 
 ### What the plugin connects to
 
@@ -614,20 +640,14 @@ credentials. [Docs endpoint guide](https://www.udibo.com/docs/identity/connect-a
 
 ### Installing a release
 
-Claude Code accepts a `#<ref>` suffix on a marketplace, and a tag is a ref.
-The marketplace is committed at the repository root (see
-[Generated marketplace tree](#generated-marketplace-tree)), so a tag carries it.
-Pinning to a release looks like this:
+Use the [versioned commands](plugins/udibo/README.md#install) in a clean
+configuration for each client. Check the installed version and start a new
+session. Run both Claude checks from the repository root.
 
 ```sh
-claude plugin marketplace add udibo/skills#vX.Y.Z
-claude plugin install udibo@udibo
+claude plugin validate . --strict
+claude plugin validate ./plugins/udibo --profile directory --strict
 ```
-
-Verified locally with the Claude Code CLI: `claude plugin validate` passes on
-the committed tree, and adding the repository by local path and running
-`claude plugin install udibo@udibo` installs the plugin. Not verified until a
-first tag exists: adding the marketplace from GitHub with a `#vX.Y.Z` suffix.
 
 ## Licence
 

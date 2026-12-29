@@ -527,7 +527,7 @@ function invocations(command: string): Invocation[] {
       } else if (tool === "pipx") {
         const sub = firstPositional(rest);
         if (sub?.token === "run") found.push({ kind: "runner", tool, packages: runnerPackage(rest.slice(sub.index + 1)), python: true });
-      } else if (tool in MANAGERS) {
+      } else if (Object.hasOwn(MANAGERS, tool)) {
         const manager = MANAGERS[tool] as Tool;
         const sub = findSubcommand(rest, manager);
         if (!sub) continue;

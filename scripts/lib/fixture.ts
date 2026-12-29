@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -30,15 +30,22 @@ const EXACT_SPEC = /^((?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*)@(\
 const INSTALLERS: Record<string, string[]> = { npm: ["install", "i", "add"], pnpm: ["add"], yarn: ["add"], bun: ["add"] };
 const RUNNERS = new Set(["npx", "pnpx", "bunx"]);
 
+/** Keep fixture line numbers stable by appending each bundled reference in path order. */
+export async function replaySource(skillDir: string): Promise<string> {
+  const paths = (await readdir(skillDir, { recursive: true }))
+    .filter(file => file !== "SKILL.md" && /\.(md|markdown|mdx)$/i.test(file)).sort();
+  return (await Promise.all(["SKILL.md", ...paths].map(file => readFile(path.join(skillDir, file), "utf8")))).join("\n");
+}
+
 /**
- * Reads a skill's `SKILL.md` into what a fixture replay needs: every command
+ * Reads a skill's main file and references into what a fixture replay needs: every command
  * in a shell-fenced block, every fenced block titled with a file path
  * (```ts title="app.ts"```), and the frontmatter targets. A file block that
  * a skill shows twice, such as a later revision, is returned each time in
  * document order.
  */
 export async function readSkillDocument(skillDir: string): Promise<SkillDocument> {
-  const text = await readFile(path.join(skillDir, "SKILL.md"), "utf8");
+  const text = await replaySource(skillDir);
   const { data } = parseFrontmatter(text);
   const metadata = (data["metadata"] ?? {}) as Record<string, string>;
   return {

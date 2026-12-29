@@ -94,7 +94,7 @@ export async function collectSources(options: SourceOptions): Promise<Sources> {
         add(pin.name, [{ file: "external-skills.json", message: "not fetched at its pinned version; run node scripts/fetch-external.ts" }]);
         continue;
       }
-      const result = await loadSkill(path.join(cache, pin.name), { channel: options.channel ?? "full" });
+      const result = await loadSkill(path.join(cache, pin.name), { channel: options.channel ?? "full", externalPin: pin });
       add(pin.name, result.issues);
       if (!result.skill) continue;
       if (result.skill.version !== pin.version) {

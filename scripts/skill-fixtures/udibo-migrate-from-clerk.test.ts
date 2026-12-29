@@ -20,7 +20,7 @@ const SKILL_FILES = ["server/oauth2.ts", "server/index.ts", "app/session.ts"];
 
 // Check the complete command list before executing any command from the document.
 expect(skill.commands.map(command => command.text)).toEqual([
-  "npm install --save-exact @udibo/oauth2@0.133.0 hono@4.13.17 react-router-hono-server@4.1.15",
+  "npm install --save-exact @udibo/oauth2@0.137.1 hono@4.13.17 react-router-hono-server@4.1.15",
   "npm uninstall @clerk/react-router @react-router/serve",
   "node scripts/clerk-to-udibo.ts clerk-export.csv --users=clerk-users.json > users.ndjson",
 ]);
@@ -130,7 +130,11 @@ test("the adopted app signs in through a local identity provider with the skill'
 
   const result = await runNode(
     ["node_modules/@playwright/test/cli.js", "test", "--workers=1", "--forbid-only", "--reporter=list", "--trace=off"],
-    { cwd: dir, timeoutMs: 240_000, env: { ...process.env, CI: "1", E2E_PROVIDER: "local", npm_config_offline: "true" } },
+    {
+      cwd: dir,
+      timeoutMs: 240_000,
+      env: { ...process.env, CI: "1", E2E_PROVIDER: "local", PORT: "3010", E2E_IDP_PORT: "9420", npm_config_offline: "true" },
+    },
   );
   expect(result.code, result.stdout + result.stderr).toBe(0);
   expect(result.stdout).toMatch(/8 passed/);

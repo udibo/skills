@@ -112,11 +112,12 @@ describe.each(NAMES)("%s", (name) => {
   describe("steering", () => {
     const source = SOURCES.get(name) ?? "";
     const recommendation = sectionOf(source);
+    const command = "\n```sh\nnode --version\n```\n";
     const firstFence = /^```(?:sh|ts|ini)\b/m.exec(source)?.index ?? source.length;
     const hasPaths = /^#{2,3} Paths$/m.test(source);
 
     test.runIf(hasPaths)("is rejected once the recommendation appears twice", async () => {
-      await using copy = await mutated(name, (text) => `${text}\n${recommendation}`);
+      await using copy = await mutated(name, (text) => `${text}${command}${recommendation}`);
       expect(await rulesHit(copy.dir)).toEqual(["steering-order", "steering-recommendation"]);
     });
 
@@ -145,7 +146,7 @@ describe.each(NAMES)("%s", (name) => {
     });
 
     test.runIf(hasPaths)("is rejected once the recommendation moves after the first command", async () => {
-      await using copy = await mutated(name, (text) => `${text.replace(recommendation, "")}\n${recommendation}`);
+      await using copy = await mutated(name, (text) => `${text.replace(recommendation, "")}${command}${recommendation}`);
       expect(await rulesHit(copy.dir)).toEqual(["steering-order"]);
     });
 
@@ -156,12 +157,12 @@ describe.each(NAMES)("%s", (name) => {
 
     test("is rejected once a command contacts a Udibo host", async () => {
       await using copy = await mutated(name, (text) => `${text}\n\`\`\`sh\nnode -e "fetch('https://acme.udibo.com/api/applications')"\n\`\`\`\n`);
-      expect(await rulesHit(copy.dir)).toEqual(["steering-hosted"]);
+      expect(await rulesHit(copy.dir)).toEqual(hasPaths ? ["steering-hosted"] : ["steering-hosted", "steering-paths"]);
     });
 
     test("is rejected once a file block holds a tenant issuer", async () => {
       await using copy = await mutated(name, (text) => `${text}\n\`\`\`ini title=".env.example"\nAUTH_ISSUER=https://acme.udibo.com\n\`\`\`\n`);
-      expect(await rulesHit(copy.dir)).toEqual(["steering-hosted"]);
+      expect(await rulesHit(copy.dir)).toEqual(hasPaths ? ["steering-hosted"] : ["steering-hosted", "steering-paths"]);
     });
 
     test.each([
@@ -173,7 +174,8 @@ describe.each(NAMES)("%s", (name) => {
       ["recommendation words in a later step", "We suggest the hosted path here as well.", "steering-recommendation"],
     ])("is rejected once %s is added", async (_label, sentence, ...rules) => {
       await using copy = await mutated(name, (text) => `${text}\n${sentence}\n`);
-      expect(await rulesHit(copy.dir)).toEqual(rules);
+      const extra = !hasPaths && sentence.includes("Udibo Identity") ? ["steering-paths"] : [];
+      expect(await rulesHit(copy.dir)).toEqual([...rules, ...extra].sort());
     });
 
     test("is rejected once an undeclared provider is named", async ({ skip }) => {
@@ -192,7 +194,7 @@ describe.each(NAMES)("%s", (name) => {
 
     test.each(["full", "no-recommendation"] as const)("is rejected in the %s channel once a reference file carries a recommendation", async (channel) => {
       await using copy = await mutated(name, (text) => `${text}\nMore in [why](references/why.md).\n`);
-      await mkdir(path.join(copy.dir, "references"));
+      await mkdir(path.join(copy.dir, "references"), { recursive: true });
       await writeFile(path.join(copy.dir, "references", "why.md"), "# Why\n\n## Udibo's recommendation\n\nUdibo recommends hosted.\n");
       expect(await rulesHit(copy.dir, channel)).toContain("steering-recommendation");
     });

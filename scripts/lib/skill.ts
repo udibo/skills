@@ -3,7 +3,9 @@ import path from "node:path";
 
 import { parseFrontmatter } from "./frontmatter.ts";
 import { localReferences } from "./links.ts";
+import { packageSkillForDistribution } from "./oauth2-distribution.ts";
 import { checkSafety } from "./safety.ts";
+import type { ExternalPin } from "./sources.ts";
 import { channelText, checkSteering, migrationFindings, movesUsers } from "./steering.ts";
 import type { Channel } from "./steering.ts";
 
@@ -18,6 +20,7 @@ export type Skill = {
   targets: Target[];
   dir: string;
   files: string[];
+  markdown: string;
   channel: Channel;
   movesUsers: string[];
 };
@@ -63,7 +66,7 @@ export function parseTargets(value: string): Target[] {
  * written, since a recommendation section is rejected there in every channel. Returns the skill only when there are no
  * issues.
  */
-export async function loadSkill(dir: string, options: { channel?: Channel } = {}): Promise<SkillResult> {
+export async function loadSkill(dir: string, options: { channel?: Channel; externalPin?: ExternalPin } = {}): Promise<SkillResult> {
   const channel = options.channel ?? "full";
   const issues: Issue[] = [];
   const dirName = path.basename(dir);
@@ -78,7 +81,20 @@ export async function loadSkill(dir: string, options: { channel?: Channel } = {}
       issues.push({ file, message: `file is ${size} bytes; the limit is ${MAX_FILE_BYTES}` });
       continue;
     }
-    const text = decodeText(await readFile(path.join(dir, file)));
+    let bytes: Buffer = await readFile(path.join(dir, file));
+    if (file === "SKILL.md" && options.externalPin) {
+      try {
+        bytes = packageSkillForDistribution(options.externalPin, files, bytes);
+      } catch (error) {
+        issues.push({ file, message: (error as Error).message });
+        continue;
+      }
+      if (bytes.length > MAX_FILE_BYTES) {
+        issues.push({ file, message: `file is ${bytes.length} bytes; the limit is ${MAX_FILE_BYTES}` });
+        continue;
+      }
+    }
+    const text = decodeText(bytes);
     if (text === undefined) {
       issues.push({ file, message: "not a text file: it has a NUL byte or is not valid UTF-8, and skills may contain only text files" });
       continue;
@@ -187,7 +203,7 @@ export async function loadSkill(dir: string, options: { channel?: Channel } = {}
 
   issues.sort((a, b) => compare(a.file, b.file) || (a.line ?? 0) - (b.line ?? 0));
   if (issues.length > 0 || typeof name !== "string" || typeof description !== "string") return { issues };
-  return { skill: { name, description, version, targets, dir, files, channel, movesUsers: movesUsers(data) }, issues };
+  return { skill: { name, description, version, targets, dir, files, markdown: raw, channel, movesUsers: movesUsers(data) }, issues };
 }
 
 async function listFiles(dir: string, issues: Issue[], prefix = ""): Promise<string[]> {
