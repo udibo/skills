@@ -1,0 +1,32 @@
+import { Hono } from "hono";
+{{auth}}
+import { DirectClient } from "@udibo/oauth2/client";
+import {
+  HonoBff, EncryptedCookieSessionStore, EncryptedCookieAuthRequestStorage,
+} from "@udibo/oauth2/hono/bff";
+{{/auth}}
+
+const app = new Hono();
+{{auth}}
+const cookie = { secure: false };
+const keys = { secret: process.env.SESSION_SECRET, keyContext: "store" };
+const bff = new HonoBff({
+  client: new DirectClient({
+    issuer: process.env.ISSUER,
+    clientId: "store",
+    clientSecret: process.env.AUTH_CLIENT_SECRET,
+    redirectUri: process.env.ORIGIN + "/auth/callback",
+  }),
+  scope: "openid profile",
+  cookie,
+  sessionStore: new EncryptedCookieSessionStore(keys),
+  authRequestStorage: new EncryptedCookieAuthRequestStorage({ ...keys, cookie }),
+});
+app.route("/auth", bff.routes());
+{{/auth}}
+app.get("/health", c => c.text("ready"));
+app.get("/orders", c => c.json({ orders: [17, 42] }));
+export function GET(request) {
+  return app.fetch(request);
+}
+export const POST = GET;

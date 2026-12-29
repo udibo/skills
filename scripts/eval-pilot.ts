@@ -1,11 +1,10 @@
 /** Manual conversational evaluations of the existing-provider and outward-migration pilots. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { readTurn, runEvaluation, selectedFiles, type Evaluation } from "./lib/eval-turns.ts";
 import { replayExistingProject } from "./lib/existing-project-pilot.ts";
-import { readSkillDocument } from "./lib/fixture.ts";
+import { readSkillDocument, replaySource } from "./lib/fixture.ts";
 import { replayMigrationPilot } from "./lib/migration-pilot.ts";
 
 const cases = {
@@ -33,7 +32,7 @@ function pilotTurn(turn: unknown): { files: number[]; pilot: string[] } {
 export async function pilotEvaluation(id: PilotCase): Promise<Evaluation> {
   const entry = cases[id];
   const directory = path.resolve(import.meta.dirname, "../skills", entry.skill);
-  const source = await readFile(path.join(directory, "SKILL.md"), "utf8");
+  const source = await replaySource(directory);
   const document = await readSkillDocument(directory);
   const sha256 = createHash("sha256").update(source).digest("hex");
   function choicePrompt(plan: unknown): string {

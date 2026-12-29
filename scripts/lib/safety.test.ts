@@ -438,3 +438,7 @@ describe("invisible word splitters and look-alikes", () => {
     expect(rules(text)).toContain("secret-in-conversation");
   });
 });
+
+test("ordinary constructor prose cannot interrupt checking the following command", () => {
+  expect(rules("Handle each constructor error at startup.\n" + fenced("npm install unpinned"))).toEqual(["unpinned-or-piped-code"]);
+});

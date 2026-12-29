@@ -77,6 +77,11 @@ test("copies every skill into the plugin marketplace tree with its manifests", a
     "plugin-marketplace/plugins/udibo/.codex-plugin/plugin.json",
     "plugin-marketplace/plugins/udibo/.cursor-plugin/plugin.json",
     "plugin-marketplace/plugins/udibo/.mcp.json",
+    "plugin-marketplace/plugins/udibo/LICENSE",
+    "plugin-marketplace/plugins/udibo/README.md",
+    "plugin-marketplace/plugins/udibo/assets/icon.png",
+    "plugin-marketplace/plugins/udibo/mcp.json",
+    "plugin-marketplace/plugins/udibo/plugin.json",
     "plugin-marketplace/plugins/udibo/skills/udibo-placeholder-existing-project/SKILL.md",
     "plugin-marketplace/plugins/udibo/skills/udibo-placeholder-existing-project/references/notes.md",
     "plugin-marketplace/plugins/udibo/skills/udibo-placeholder-migration/SKILL.md",
@@ -191,7 +196,14 @@ test("builds the no-recommendation channel's copies, with the section removed an
   expect(result.issues).toEqual([]);
   expect(await verifyDist(outDir)).toEqual([]);
   for (const name of result.skills) {
-    const served = await readFile(path.join(outDir, `.well-known/agent-skills/${name}/SKILL.md`), "utf8");
+    const archive = name === "udibo-add-to-project";
+    const bytes = await readFile(path.join(outDir, `.well-known/agent-skills/${name}${archive ? ".tar.gz" : "/SKILL.md"}`));
+    const files = archive ? readTarGz(bytes) : [{ path: "SKILL.md", data: bytes }];
+    if (archive) expect(files).toHaveLength(13);
+    for (const file of files) {
+      expect(await readFile(path.join(outDir, `plugin-marketplace/plugins/udibo/skills/${name}`, file.path))).toEqual(file.data);
+    }
+    const served = files.find(file => file.path === "SKILL.md")!.data.toString();
     expect(served).not.toContain("Udibo's recommendation");
     expect(served).not.toMatch(/recommend/i);
     expect(await readFile(path.join(outDir, `plugin-marketplace/plugins/udibo/skills/${name}/SKILL.md`), "utf8")).toBe(served);

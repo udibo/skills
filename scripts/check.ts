@@ -50,7 +50,9 @@ export async function check(options: CheckOptions): Promise<string[]> {
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
-  for (const [file, data] of renderManifests(true)) problems.push(...manifestTextProblems(file, manifestTexts(JSON.parse(data.toString("utf8")))));
+  for (const [file, data] of renderManifests(true)) {
+    if (file.endsWith(".json")) problems.push(...manifestTextProblems(file, manifestTexts(JSON.parse(data.toString("utf8")))));
+  }
   if (options.workflowsDir !== undefined) problems.push(...(await checkWorkflows(options.workflowsDir)));
   if (options.root !== undefined) problems.push(...(await licenceProblems(options.root)));
   if (options.distDir !== undefined) {
@@ -59,7 +61,7 @@ export async function check(options: CheckOptions): Promise<string[]> {
   return problems;
 }
 
-const MANIFEST_TEXT_KEYS = new Set(["description", "displayName", "shortDescription", "longDescription", "keywords", "tags", "category"]);
+const MANIFEST_TEXT_KEYS = new Set(["description", "displayName", "shortDescription", "longDescription", "keywords", "tags", "category", "defaultPrompt"]);
 
 /** Every free-text field, at any depth, of a parsed manifest: the text a directory or a model reads. */
 export function manifestTexts(value: unknown): string[] {

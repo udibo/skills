@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -17,7 +18,32 @@ const MARKETPLACE_NAME = "udibo";
 const OWNER = { name: "Udibo", url: "https://github.com/udibo" };
 const REPOSITORY = "https://github.com/udibo/skills";
 const MARKETPLACE_DESCRIPTION = "Agent skills for building on Udibo Identity and @udibo/oauth2.";
-const PLUGIN_DESCRIPTION = "Skills that guide a coding agent through adding Udibo Identity and @udibo/oauth2 to a project.";
+const PLUGIN_DESCRIPTION = "Add sign-in, protect an API, diagnose login errors and plan migrations with Udibo Identity and @udibo/oauth2.";
+const HOME = "https://www.udibo.com";
+const ICON = "./assets/icon.png";
+const DOCS = "https://mcp.udibo.com/docs";
+const schema = "https://agent-plugins.org/schemas/1.0.0/";
+const asset = (file: string): Buffer => readFileSync(new URL(`../../${file}`, import.meta.url));
+const { version } = JSON.parse(asset("package.json").toString()) as { version: string };
+const listing = {
+  displayName: "Udibo",
+  shortDescription: "Add and debug sign-in",
+  longDescription: "For developers adding browser sign-in or protecting an API. Match an existing app to a bundled guide for one of twelve stacks, start a local project, troubleshoot a failed login or plan a migration. Search and read public Udibo documentation without an account. The docs connection cannot access tenant settings, change accounts or import users.",
+  developerName: OWNER.name,
+  category: "Developer Tools",
+  capabilities: ["Search public docs", "Read public docs"],
+  websiteURL: HOME,
+  supportURL: HOME + "/support",
+  privacyPolicyURL: HOME + "/privacy",
+  termsOfServiceURL: HOME + "/legal/terms",
+  defaultPrompt: [
+    "Plan sign-in for my existing web app with a local provider.",
+    "Protect my reports API with a read scope.",
+    "Help me diagnose a rejected sign-in callback.",
+  ],
+  composerIcon: ICON,
+  logo: ICON,
+};
 
 export type IndexEntry = {
   name: string;
@@ -80,6 +106,7 @@ export async function renderOutputs(skills: Skill[]): Promise<Map<string, Buffer
 }
 
 async function channelFile(skill: Skill, file: string): Promise<Buffer> {
+  if (file === "SKILL.md") return Buffer.from(skill.markdown, "utf8");
   const data = await readFile(path.join(skill.dir, file));
   return /\.(?:md|markdown|mdx)$/i.test(file) && skill.channel !== "full" ? Buffer.from(channelText(data.toString("utf8"), skill.channel), "utf8") : data;
 }
@@ -109,17 +136,32 @@ export function renderManifests(listed: boolean): Map<string, Buffer> {
     }),
   );
   if (listed) {
-    outputs.set(
-      `${PLUGIN_DIR}/.mcp.json`,
-      stableJson({ mcpServers: { "udibo-docs": { type: "http", url: "https://mcp.udibo.com/docs" } } }),
-    );
-    const shared = { name: PLUGIN_NAME, description: PLUGIN_DESCRIPTION, author: { name: OWNER.name }, repository: REPOSITORY };
-    outputs.set(`${PLUGIN_DIR}/.claude-plugin/plugin.json`, stableJson({ ...shared, homepage: REPOSITORY, privacyPolicyUrl: "https://www.udibo.com/privacy" }));
-    outputs.set(`${PLUGIN_DIR}/.cursor-plugin/plugin.json`, stableJson(shared));
-    outputs.set(
-      `${PLUGIN_DIR}/.codex-plugin/plugin.json`,
-      stableJson({ name: PLUGIN_NAME, description: PLUGIN_DESCRIPTION, skills: "./skills/" }),
-    );
+    const shared = {
+      name: PLUGIN_NAME, version, description: PLUGIN_DESCRIPTION,
+      author: { ...OWNER, email: "support@udibo.com" }, homepage: HOME, repository: REPOSITORY,
+      license: "MIT", keywords: ["sign-in", "oauth2", "openid-connect", "api", "migration"],
+    };
+    const put = (name: string, value: unknown): void => {
+      outputs.set(`${PLUGIN_DIR}/${name}`, stableJson(value));
+    };
+    put(".mcp.json", { mcpServers: { "udibo-docs": { type: "http", url: DOCS } } });
+    put("mcp.json", {
+      $schema: schema + "mcp.schema.json",
+      mcpServers: { "udibo-docs": { type: "streamable-http", url: DOCS } },
+    });
+    put("plugin.json", {
+      $schema: schema + "plugin.schema.json", ...shared, extensions: { "com.openai": { interface: listing } },
+    });
+    put(".claude-plugin/plugin.json", {
+      ...shared, displayName: listing.displayName, icon: ICON,
+      documentationUrl: HOME + "/docs/identity/connect-assistant", supportUrl: listing.supportURL,
+      privacyPolicyUrl: listing.privacyPolicyURL, termsOfServiceUrl: listing.termsOfServiceURL,
+    });
+    put(".cursor-plugin/plugin.json", shared);
+    put(".codex-plugin/plugin.json", { ...shared, skills: "./skills/", mcpServers: "./.mcp.json", interface: listing });
+    outputs.set(`${PLUGIN_DIR}/assets/icon.png`, asset("packaging/icon.png"));
+    outputs.set(`${PLUGIN_DIR}/LICENSE`, asset("LICENSE"));
+    outputs.set(`${PLUGIN_DIR}/README.md`, asset("packaging/README.md"));
   }
   return outputs;
 }

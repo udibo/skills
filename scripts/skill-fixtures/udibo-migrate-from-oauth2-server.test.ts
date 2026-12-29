@@ -21,7 +21,7 @@ const commands = skill.commands.map(command => command.text);
 
 // Check the complete command list before executing any command from the document.
 expect(commands).toEqual([
-  "npm install --save-exact @udibo/oauth2@0.133.0",
+  "npm install --save-exact @udibo/oauth2@0.137.1",
   "npm install --save-exact express-session@1.19.0 memorystore@1.6.8",
   "npm uninstall express-oauth-server oauth2-server @node-oauth/express-oauth-server @node-oauth/oauth2-server",
   "npm ci",
@@ -182,11 +182,18 @@ describe.each(CASES)("$name", (example) => {
     cloneStep(example, dir, "step-0-upstream");
     const patch = git(dir, "diff", "--binary", upstream, adoption, "--", ".", ":(exclude)package.json", ":(exclude)package-lock.json");
     execFileSync("git", ["apply", "-"], { cwd: dir, input: patch, timeout: 30_000 });
+    git(dir, "apply", "--include=index.js", path.join(patches, `${example.name}-step-1-oauth2-0.137.1.patch`));
+    const entry = await readFile(path.join(dir, "index.js"), "utf8");
+    expect(entry).toBe(await readFile(path.join(adoptionTarget, "index.js"), "utf8"));
+    for (const setting of ["lifetimeSeconds", "accessTokenLifetimeSeconds", "refreshTokenLifetimeSeconds"]) {
+      expect(entry).toContain(`${setting}: lifetime(`);
+      expect(markdown).toContain(`\`${setting}\``);
+    }
 
     const before = JSON.parse(await readFile(path.join(dir, "package.json"), "utf8"));
     const manifest = JSON.parse(await readFile(path.join(adoptionTarget, "package.json"), "utf8"));
     expect(before.dependencies).toHaveProperty(example.upstreamLibrary);
-    expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.133.0");
+    expect(manifest.dependencies["@udibo/oauth2"]).toBe("0.137.1");
     expect(manifest.dependencies["express-session"]).toBe("1.19.0");
     if (!example.database) expect(manifest.dependencies["memorystore"]).toBe("1.6.8");
     // Restore the upstream library's declaration and run the skill's removal
@@ -212,7 +219,7 @@ describe.each(CASES)("$name", (example) => {
     const dir = project.path;
     await using exportDir = await fixtureProject(root);
     cloneStep(example, dir, "step-3-user-import");
-    git(dir, "apply", path.join(patches, `${example.name}-step-3-oauth2-0.133.0.patch`));
+    git(dir, "apply", path.join(patches, `${example.name}-step-3-oauth2-0.137.1.patch`));
     for (const name of ["package.json", "package-lock.json"]) {
       expect(await readFile(path.join(dir, name), "utf8")).toBe(await readFile(path.join(importTarget, name), "utf8"));
     }

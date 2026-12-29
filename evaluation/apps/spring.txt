@@ -1,0 +1,44 @@
+package example;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+{{auth}}
+import com.udibo.oauth2.*;
+import com.udibo.oauth2.bff.*;
+import com.udibo.oauth2.servlet.BffServlet;
+import org.springframework.boot.web.servlet.ServletRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import java.util.UUID;
+{{/auth}}
+
+@SpringBootApplication
+@RestController
+public class Store {
+    public static void main(String[] args) {
+        SpringApplication.run(Store.class,
+            "--server.address=127.0.0.1", "--server.port=" + System.getenv("PORT"));
+    }
+{{auth}}
+
+    @Bean
+    ServletRegistrationBean<BffServlet> auth() {
+        var cookies = CookieOptions.DEFAULTS.withSecure(false);
+        var client = DirectClient.builder("store").issuer(System.getenv("ISSUER"))
+            .clientSecret(Secret.of(System.getenv("AUTH_CLIENT_SECRET")))
+            .allowLoopbackHttp(true).allowPrivateNetwork(true).build();
+        var pending = EncryptedCookieAuthRequestStorage.builder(Secret.of(UUID.randomUUID().toString()))
+            .cookie(cookies).build();
+        var bff = Bff.builder(client, System.getenv("ORIGIN") + "/auth/callback",
+            MemorySessionStore.create(), pending)
+            .cookie(BffCookieOptions.DEFAULTS.withCookie(cookies)).scope("openid profile").build();
+        return new ServletRegistrationBean<>(new BffServlet(bff),
+            BffServlet.urlPatterns(bff).toArray(String[]::new));
+    }
+{{/auth}}
+
+    @GetMapping("/health") String health() { return "ready"; }
+    @GetMapping(value="/orders", produces="application/json")
+    String orders() { return "{\"orders\":[17,42]}"; }
+}

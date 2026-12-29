@@ -1,0 +1,32 @@
+{{auth}}
+using Udibo.OAuth2;
+using Udibo.OAuth2.AspNetCore;
+
+{{/auth}}
+var builder = WebApplication.CreateBuilder();
+builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ORIGIN")!);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+{{auth}}
+using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+var backend = new Bff(new()
+{
+    Origin = new(Environment.GetEnvironmentVariable("ORIGIN")!),
+    Issuer = new(Environment.GetEnvironmentVariable("ISSUER")!),
+    TrustedHttpClient = http,
+    ClientId = "store",
+    ClientSecret = new Secret(Environment.GetEnvironmentVariable("AUTH_CLIENT_SECRET")!),
+    Scope = Scope.Parse("openid profile"),
+    Sessions = new MemorySessionStore(),
+    Pending = new MemoryAuthRequestStorage(shared: true),
+    Cookie = new() { Secure = false },
+    AllowInsecureEndpoints = true
+});
+builder.Services.AddUdiboOAuth2Bff(backend);
+{{/auth}}
+var app = builder.Build();
+{{auth}}
+app.MapUdiboOAuth2Bff();
+{{/auth}}
+app.MapGet("/health", () => "ready");
+app.MapGet("/orders", () => Results.Json(new { orders = new[] { 17, 42 } }));
+await app.RunAsync();

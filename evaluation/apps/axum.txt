@@ -1,0 +1,42 @@
+use axum::{Router, routing::get};
+use std::env::var;
+{{auth}}
+use std::sync::Arc;
+use udibo_oauth2::bff::{Bff, BffCookieOptions, MemoryAuthRequestStorageFactory, MemorySessionStore};
+use udibo_oauth2::client::{DirectClient, DirectClientOptions};
+use udibo_oauth2::transport::ReqwestHttpClient;
+use udibo_oauth2_axum::bff::{BffRoutes, tokio_spawn};
+{{/auth}}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let app = Router::new()
+        .route("/health", get(|| async { "ready" }))
+        .route("/orders", get(|| async {
+            ([("Content-Type", "application/json")], r#"{"orders":[17,42]}"#)
+        }));
+{{auth}}
+    let http = ReqwestHttpClient::builder().allow_private_network(true).build()?;
+    let client = DirectClient::new(
+        DirectClientOptions::new("store", Arc::new(http))
+            .with_issuer(var("ISSUER")?)
+            .with_client_secret(var("AUTH_CLIENT_SECRET")?)
+            .with_redirect_uri(var("ORIGIN")? + "/auth/callback"),
+    )?;
+    let mut cookie = BffCookieOptions::default();
+    cookie.cookie.secure = Some(false);
+    let bff = Bff::builder(
+        Arc::new(client),
+        Arc::new(MemorySessionStore::new()),
+        Arc::new(MemoryAuthRequestStorageFactory::new()),
+    )
+    .spawn(tokio_spawn())
+    .scope("openid profile")
+    .cookie(cookie)
+    .build()?;
+    let app = BffRoutes::new(bff).mount(app);
+{{/auth}}
+    let listener = tokio::net::TcpListener::bind(format!("127.0.0.1:{}", var("PORT")?)).await?;
+    axum::serve(listener, app).await?;
+    Ok(())
+}

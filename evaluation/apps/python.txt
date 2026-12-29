@@ -1,0 +1,75 @@
+{{fastapi}}
+from fastapi import FastAPI
+{{/fastapi}}
+{{django}}
+import django
+from django.conf import settings
+from django.core.asgi import get_asgi_application
+from django.http import HttpResponse, JsonResponse
+from django.urls import path
+from secrets import token_urlsafe
+{{/django}}
+{{auth}}
+import os
+from udibo.oauth2.bff import Bff, BffCookieOptions, MemoryAuthRequestStorageFactory, MemorySessionStore
+from udibo.oauth2.client import DirectClient
+{{/auth}}
+{{django_auth}}
+from udibo.oauth2.django import bff_urls
+{{/django_auth}}
+{{auth}}
+
+client = DirectClient(
+    issuer=os.environ["ISSUER"],
+    client_id="store",
+    client_secret=os.environ["AUTH_CLIENT_SECRET"],
+    redirect_uri=os.environ["ORIGIN"] + "/auth/callback",
+    scope="openid profile",
+)
+bff = Bff(
+    client=client,
+    session_store=MemorySessionStore(),
+    auth_request_storage=MemoryAuthRequestStorageFactory(),
+    cookie=BffCookieOptions(secure=False),
+)
+{{/auth}}
+{{fastapi}}
+
+site = FastAPI()
+
+
+@site.get("/health")
+def health():
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("ready")
+
+
+@site.get("/orders")
+def orders():
+    return {"orders": [17, 42]}
+
+
+app = site
+{{/fastapi}}
+{{fastapi_auth}}
+app = bff.asgi(site)
+{{/fastapi_auth}}
+{{django}}
+
+settings.configure(
+    SECRET_KEY=token_urlsafe(32),
+    ALLOWED_HOSTS=["127.0.0.1"],
+    ROOT_URLCONF=__name__,
+)
+django.setup()
+urlpatterns = [
+    path("health", lambda request: HttpResponse("ready")),
+    path("orders", lambda request: JsonResponse({"orders": [17, 42]})),
+]
+{{/django}}
+{{django_auth}}
+urlpatterns.extend(bff_urls(bff))
+{{/django_auth}}
+{{django}}
+app = get_asgi_application()
+{{/django}}

@@ -1,10 +1,26 @@
 {
   "name": "udibo",
-  "description": "Skills that guide a coding agent through adding Udibo Identity and @udibo/oauth2 to a project.",
+  "version": "0.1.0",
+  "description": "Add sign-in, protect an API, diagnose login errors and plan migrations with Udibo Identity and @udibo/oauth2.",
   "author": {
-    "name": "Udibo"
+    "name": "Udibo",
+    "url": "https://github.com/udibo",
+    "email": "support@udibo.com"
   },
+  "homepage": "https://www.udibo.com",
   "repository": "https://github.com/udibo/skills",
-  "homepage": "https://github.com/udibo/skills",
-  "privacyPolicyUrl": "https://www.udibo.com/privacy"
+  "license": "MIT",
+  "keywords": [
+    "sign-in",
+    "oauth2",
+    "openid-connect",
+    "api",
+    "migration"
+  ],
+  "displayName": "Udibo",
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://www.udibo.com/docs/identity/connect-assistant",
+  "supportUrl": "https://www.udibo.com/support",
+  "privacyPolicyUrl": "https://www.udibo.com/privacy",
+  "termsOfServiceUrl": "https://www.udibo.com/legal/terms"
 }

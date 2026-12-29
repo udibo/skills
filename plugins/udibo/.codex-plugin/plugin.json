@@ -1,5 +1,44 @@
 {
   "name": "udibo",
-  "description": "Skills that guide a coding agent through adding Udibo Identity and @udibo/oauth2 to a project.",
-  "skills": "./skills/"
+  "version": "0.1.0",
+  "description": "Add sign-in, protect an API, diagnose login errors and plan migrations with Udibo Identity and @udibo/oauth2.",
+  "author": {
+    "name": "Udibo",
+    "url": "https://github.com/udibo",
+    "email": "support@udibo.com"
+  },
+  "homepage": "https://www.udibo.com",
+  "repository": "https://github.com/udibo/skills",
+  "license": "MIT",
+  "keywords": [
+    "sign-in",
+    "oauth2",
+    "openid-connect",
+    "api",
+    "migration"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Udibo",
+    "shortDescription": "Add and debug sign-in",
+    "longDescription": "For developers adding browser sign-in or protecting an API. Match an existing app to a bundled guide for one of twelve stacks, start a local project, troubleshoot a failed login or plan a migration. Search and read public Udibo documentation without an account. The docs connection cannot access tenant settings, change accounts or import users.",
+    "developerName": "Udibo",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Search public docs",
+      "Read public docs"
+    ],
+    "websiteURL": "https://www.udibo.com",
+    "supportURL": "https://www.udibo.com/support",
+    "privacyPolicyURL": "https://www.udibo.com/privacy",
+    "termsOfServiceURL": "https://www.udibo.com/legal/terms",
+    "defaultPrompt": [
+      "Plan sign-in for my existing web app with a local provider.",
+      "Protect my reports API with a read scope.",
+      "Help me diagnose a rejected sign-in callback."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
 }
