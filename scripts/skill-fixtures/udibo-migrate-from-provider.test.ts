@@ -12,7 +12,9 @@ async function samples(name: string) {
 test("a private rehearsal preserves the first sign-in hold and separate approval", async () => {
   const document = await readSkillDocument(dir);
   expect(document.commands).toEqual([]);
-  expect(document.files).toEqual([]);
+  expect(document.files.map(file => file.path)).toEqual([
+    "identity-move/roles.json", "identity-move/export-organizations.mjs", "identity-move/export-organizations.sql", "identity-move/move-organizations.mjs",
+  ]);
   const text = (await readFile(path.join(dir, "SKILL.md"), "utf8")).replace(/\s+/g, " ");
   expect(text).toContain("hadSecondFactor: true");
   expect(text).toContain("old password, a code at the original verified, unchanged address and enrollment and confirmation of a new authenticator");

@@ -26,6 +26,8 @@ Use the one matching local reference.
   its tables, plugins, bans and default password hashes.
 - [WorkOS](references/workos.md) covers AuthKit users, the password file its
   support sends, and customers' single sign-on.
+- [Organizations](references/organizations.md) moves organizations, members and
+  roles from WorkOS or Better Auth after the user import.
 
 ### Paths
 

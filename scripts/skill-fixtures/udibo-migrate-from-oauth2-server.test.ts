@@ -1,15 +1,13 @@
-import { execFileSync, spawn } from "node:child_process";
-import type { ChildProcess } from "node:child_process";
-import { once } from "node:events";
-import { copyFile, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { execFileSync } from "node:child_process";
+import { copyFile, readFile, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import nodeOauth2Server from "../../test/fixtures/migration-examples/node-oauth2-server.json" with { type: "json" };
 import oauth2Server from "../../test/fixtures/migration-examples/oauth2-server.json" with { type: "json" };
 import { fixtureProject, readSkillDocument } from "../lib/fixture.ts";
+import { startPostgres } from "../lib/postgres.ts";
+import type { RunningPostgres } from "../lib/postgres.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const examples = path.join(root, ".cache/migration-examples");
@@ -66,43 +64,15 @@ function cloneStep(example: Case, dir: string, step: string): void {
   git(dir, "checkout", "--quiet", "--detach", example.steps[step]!);
 }
 
-let postgres: ChildProcess | undefined;
-let postgresDir = "";
 let databaseUrl = "";
+let postgres: RunningPostgres | undefined;
 
-async function startPostgres(): Promise<void> {
-  const bin = process.env["PG_BIN"] ?? (await postgresBin());
-  postgresDir = await mkdtemp(path.join(os.tmpdir(), "pg-"));
-  const data = path.join(postgresDir, "data");
-  execFileSync(path.join(bin, "initdb"), ["-D", data, "-A", "trust", "-U", "postgres", "--no-sync"], { stdio: "ignore", timeout: 60_000 });
-  postgres = spawn(path.join(bin, "postgres"), ["-D", data, "-k", postgresDir, "-c", "listen_addresses=", "-c", "fsync=off"], { stdio: "ignore" });
-  process.once("exit", () => postgres?.kill("SIGKILL"));
-  databaseUrl = `postgres://postgres@/postgres?host=${encodeURIComponent(postgresDir)}`;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try {
-      execFileSync(path.join(bin, "pg_isready"), ["-h", postgresDir, "-U", "postgres"], { stdio: "ignore" });
-      return;
-    } catch {
-      await delay(100);
-    }
-  }
-  throw new Error("PostgreSQL did not start");
-}
+beforeAll(async () => {
+  postgres = await startPostgres();
+  databaseUrl = postgres.url;
+}, 90_000);
 
-async function postgresBin(): Promise<string> {
-  const versions = (await readdir("/usr/lib/postgresql")).sort((a, b) => Number(b) - Number(a));
-  return path.join("/usr/lib/postgresql", versions[0]!, "bin");
-}
-
-beforeAll(startPostgres, 90_000);
-
-afterAll(async () => {
-  if (postgres && postgres.exitCode === null) {
-    postgres.kill("SIGINT");
-    await once(postgres, "exit");
-  }
-  if (postgresDir) await rm(postgresDir, { recursive: true, force: true });
-});
+afterAll(() => postgres?.[Symbol.asyncDispose]());
 
 test("the inventory and both approval stops precede the actions they govern", () => {
   const text = markdown.replace(/\s+/g, " ");

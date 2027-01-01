@@ -51,7 +51,8 @@ date, so the owner disables that person by hand.
 
 The old user ID is kept in `metadata.betterAuth.id`, so match your own records on
 that instead of the two `metadata.old` fields in SKILL.md. Move organizations,
-members and roles separately, with agreed names. Apply the prior-MFA hold in
+members and roles afterwards with [the organizations reference](organizations.md).
+Apply the prior-MFA hold in
 SKILL.md to everyone whose answer is yes or unknown.
 
 Test a banned user, an unverified address, a social-only user and one with a

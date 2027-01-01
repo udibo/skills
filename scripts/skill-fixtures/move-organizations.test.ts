@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -5,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { expect, test } from "vitest";
 
 import { fileBlocks, fixtureProject, runNode, writeFileBlocks } from "../lib/fixture.ts";
+import { startPostgres } from "../lib/postgres.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const TENANT = "ee7594bc-10a8-44e6-b69c-145a49b33faf";
@@ -80,10 +82,10 @@ function clerkFetch(url: string) {
   return Promise.resolve(Response.json({ data: rows.slice(offset, offset + Number(searchParams.get("limit"))), total_count: rows.length }));
 }
 
-test("both skills carry the same script for adding members", async () => {
-  const [clerk, auth0] = await Promise.all(["clerk", "auth0"].map(async (provider) =>
+test("every skill carries the same script for adding members", async () => {
+  const [clerk, ...others] = await Promise.all(["clerk", "auth0", "provider"].map(async (provider) =>
     fileBlocks(await reference(provider)).find((file) => file.path.endsWith("move-organizations.mjs"))!.contents));
-  expect(auth0).toBe(clerk);
+  for (const other of others) expect(other).toBe(clerk);
 });
 
 test("organizations and members arrive with their agreed roles, and a second run changes nothing", async () => {
@@ -390,3 +392,73 @@ test("the script refuses an address that is not an https origin and never prints
     expect(run).toMatchObject({ code: 1, stdout: "", stderr: "Move stopped: UDIBO_ORIGIN must be an https origin\n" });
   }
 }, 20_000);
+
+test("the WorkOS export follows every page, keeps active members only and gives each organization its own slug", async () => {
+  await using project = await setup("provider");
+  const rows: Record<string, { id: string; [key: string]: unknown }[]> = {
+    organizations: [
+      { id: "org_01AAA111", name: "Acme Inc." }, { id: "org_01BBB222", name: "ACME, Inc" },
+      { id: "org_01CCC333", name: "株式会社" }, { id: "org_01DDD444", name: "Zürich Café" },
+    ],
+    org_01AAA111: [
+      { id: "om_1", user_id: "w-ann", status: "active", directory_managed: false, role: { slug: "admin" }, roles: [{ slug: "admin" }, { slug: "billing" }] },
+      { id: "om_2", user_id: "w-off", status: "inactive", directory_managed: false, role: { slug: "admin" } },
+      { id: "om_3", user_id: "w-new", status: "pending", directory_managed: false, role: { slug: "admin" } },
+      { id: "om_4", user_id: "w-dir", status: "active", directory_managed: true, role: { slug: "member" } },
+    ],
+  };
+  const fetcher = async (url: string) => {
+    const { origin, pathname, searchParams } = new URL(url);
+    expect(origin).toBe("https://api.workos.com");
+    const own = rows[pathname === "/organizations" ? "organizations" : searchParams.get("organization_id")!] ?? [];
+    const start = searchParams.has("after") ? own.findIndex(({ id }) => id === searchParams.get("after")) + 1 : 0;
+    const data = own.slice(start, start + 3);
+    return Response.json({ data, list_metadata: { before: null, after: start + 3 < own.length ? data.at(-1)!.id : null } });
+  };
+  const organizations = await project.exporter.exportOrganizations({ token: "t" }, fetcher);
+  expect(organizations.map(({ id, slug }: { id: string; slug: string }) => [id, slug])).toEqual([
+    ["org_01AAA111", "acme-inc"], ["org_01BBB222", "acme-inc-bbb222"],
+    ["org_01CCC333", "organization-ccc333"], ["org_01DDD444", "zurich-cafe"],
+  ]);
+  expect(organizations[0].members).toEqual([
+    { user: "w-ann", roles: ["admin", "billing"] }, { user: "w-dir", roles: ["member"], fromDirectory: true },
+  ]);
+
+  const { plan, client, move, totals } = project.mover;
+  const target = tenant([{ id: "u-ann", metadata: { workos: { id: "w-ann" } } }]);
+  const planned = plan({ accountIdAt: ["workos", "id"], organizations }, { admin: "admin", billing: null, member: "member" });
+  const report = await move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0), planned, true);
+  expect(totals(report)).toMatchObject({ organizations: { created: 4 }, people: { added: 1, not_imported: 1 } });
+}, 20_000);
+
+test.each([
+  ["Better Auth's own", '"userId"', '"organizationId"'],
+  ["snake case", "user_id", "organization_id"],
+])("the Better Auth query writes the file the move script reads, with %s column names", async (_style, userId, organizationId) => {
+  await using project = await setup("provider");
+  await using postgres = await startPostgres();
+  const psql = (...args: string[]) => execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", ...args, postgres.url], { cwd: project.dir, encoding: "utf8" });
+  psql("-c", `
+    CREATE TABLE "organization" (id text PRIMARY KEY, name text, slug text, logo text, metadata text);
+    CREATE TABLE "member" (id text PRIMARY KEY, ${userId} text, ${organizationId} text, role text);`);
+  psql("-f", "export-organizations.sql", "-o", "old-organizations.json");
+  const exported = async () => JSON.parse(await readFile(path.join(project.dir, "old-organizations.json"), "utf8"));
+  expect(await exported()).toEqual({ accountIdAt: ["betterAuth", "id"], organizations: [] });
+
+  psql("-c", `
+    INSERT INTO "organization" VALUES ('o1', 'North "1"', 'north', NULL, '{}'), ('o2', 'Empty', 'empty', NULL, NULL);
+    INSERT INTO "member" VALUES ('m1', 'b-ann', 'o1', 'owner'), ('m2', 'b-bea', 'o1', 'admin, billing'), ('m3', 'b-none', 'o1', NULL);`);
+  psql("-f", "export-organizations.sql", "-o", "old-organizations.json");
+  const old = await exported();
+  expect(old.organizations).toEqual([
+    { id: "o1", slug: "north", name: 'North "1"', members: [
+      { user: "b-ann", roles: ["owner"] }, { user: "b-bea", roles: ["admin", "billing"] }, { user: "b-none", roles: [] },
+    ] },
+    { id: "o2", slug: "empty", name: "Empty", members: [] },
+  ]);
+
+  const { plan, client, move } = project.mover;
+  const target = tenant([{ id: "u-ann", metadata: { betterAuth: { id: "b-ann" } } }, { id: "u-bea", metadata: { betterAuth: { id: "b-bea" } } }]);
+  await move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0), plan(old, { owner: "owner", admin: "admin", billing: null, "": "member" }), true);
+  expect([...target.members.keys()]).toEqual(["organizations/org-0/members u-ann owner", "organizations/org-0/members u-bea admin"]);
+}, 90_000);

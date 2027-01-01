@@ -63,7 +63,7 @@ test.each(["docs", "identity"] as const)("the %s download contains only neutral 
   const expected = [".codex-plugin/plugin.json", ".mcp.json", "assets/icon.png", "LICENSE", "README.md"];
   const { skills } = await collectSources({ ...repositorySources(process.cwd()), channel: "no-recommendation" });
   expect(skills).toHaveLength(15);
-  expect(skills.flatMap(skill => skill.files)).toHaveLength(54);
+  expect(skills.flatMap(skill => skill.files)).toHaveLength(55);
   for (const [path, bytes] of await renderOutputs(skills)) {
     if (!path.startsWith(PLUGIN_DIR + "/skills/")) continue;
     const name = path.slice(PLUGIN_DIR.length + 1);

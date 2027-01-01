@@ -52,7 +52,8 @@ People who sign in through a customer's single sign-on are users too. Decide wit
 the owner whether to remove their records, because an imported account can also
 sign in by email, outside that company's control. The old user ID is kept in
 `metadata.workos.id`, so match your own records on that instead of the two
-`metadata.old` fields in SKILL.md.
+`metadata.old` fields in SKILL.md. Move organizations, members and roles
+afterwards with [the organizations reference](organizations.md).
 
 Test a user with a password, one with a factor, one from a customer's single
 sign-on and one blocked in Radar. Keep the WorkOS environment until every
