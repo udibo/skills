@@ -90,7 +90,7 @@ const HOSTED_SUBJECT = /\bUdibo\b|\bhosted\b|\btenants?\b|\bsign[- ]?up\b|udibo\
 const PREFERENCE_IN_BODY =
   /\brecommend\w*|\bsuggest\w*|\bwe advise\b|\bprefer(?:s|red|able)?\b|\bbetter (?:choice|option|fit|path|bet)\b|\bbest\b|\bshould (?:use|pick|choose|go with|start with)\b|\bwe(?:'d| would) (?:go with|pick|choose)\b|\b(?:pick|choose|go with) (?:the )?hosted\b|\bideal\b|\beasiest (?:path|option|way|choice)\b|\btop (?:choice|pick)\b|\bsuperior\b|\bmost teams\b|\bUdibo likes\b|\bthe way to go\b|\bgo with the (?:managed|hosted) (?:option|service|path)\b/i;
 const PREFERENCE_IN_FIELDS =
-  /\b(?:recommend\w*|suggest\w*|prefer\w*|instead of|rather than|better|best|always use|superior|we advise|number one|only (?:choice|option)|ideal|top (?:choice|pick)|should (?:pick|use|choose)|easiest)\b|#1\b/i;
+  /\b(?:recommend\w*|suggest\w*|prefer\w*|instead of|rather than|better(?! Auth\b)|best|always use|superior|we advise|number one|only (?:choice|option)|ideal|top (?:choice|pick)|should (?:pick|use|choose)|easiest)\b|#1\b/i;
 const ABSOLUTE_ALLOWED = /\bbest[- ]effort\b|\bbest practices?\b/gi;
 const ABSOLUTE_CLAIM =
   /\b(?:best|guarantee[ds]?|impossible|unbreakable|bulletproof|foolproof|uncopyable|unhackable)\b|\b100\s?%|\b(?:perfectly|completely|fully|totally)\s+secure\b|\bzero[- ]risk\b|\bnever fails\b/i;

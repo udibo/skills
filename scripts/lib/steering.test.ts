@@ -180,6 +180,12 @@ describe("description and metadata stay neutral", () => {
     expect(rules(skill({ frontmatter: withDescription(`Starts a project; use it ${word} other tools.`) }))).toContain("steering-neutral-fields");
   });
 
+  test("reads Better Auth as a product name, and still rejects the word beside it", () => {
+    const finding = (text: string) => rules(skill({ frontmatter: withDescription(text) }));
+    expect(finding("Plans a move from Better Auth to a tenant.")).not.toContain("steering-neutral-fields");
+    expect(finding("Plans a better move from Better Auth to a tenant.")).toContain("steering-neutral-fields");
+  });
+
   test("rejects a preference word in a metadata value", () => {
     expect(rules(skill({ frontmatter: FRONTMATTER.replace('  version: "1.0.0"', '  version: "1.0.0"\n  audience: "teams that prefer hosting"') }))).toContain("steering-neutral-fields");
   });

@@ -58,3 +58,29 @@ test("the Supabase reference sends the owner to the import guide's query and nev
   expect(text).toContain("That review does not apply a ban that has an end date");
   expect(text).toMatch(/Use `yes` only if \*\*Confirm email\*\* was on for as long as the project has had users/);
 });
+
+test("a Better Auth table without a two-factor column leaves the answer out, and keeps the ban", async () => {
+  const [{ user, account }, preview] = await samples("better-auth");
+  expect(user).not.toHaveProperty("twoFactorEnabled");
+  expect(preview).toEqual({
+    sourceSubject: user.id, email: user.email, emailVerified: false,
+    disabled: user.banned, disabledUntil: user.banExpires,
+    identities: [{provider: account[0].providerId, subject: account[0].accountId}],
+    metadata: {betterAuth: {id: user.id, role: user.role}},
+  });
+});
+
+test("a WorkOS user keeps both IDs, the unverified address and the prior factor", async () => {
+  const [user, preview] = await samples("workos");
+  expect(preview).toEqual({
+    sourceSubject: user.id, email: user.email, emailVerified: user.email_verified, firstName: user.first_name,
+    hadSecondFactor: true, identities: [{provider: "github", subject: "4401"}],
+    metadata: {workos: {id: user.id, externalId: user.external_id}},
+  });
+});
+
+test.each(["better-auth", "workos"])("the %s reference sends the owner to the import guide and never takes a secret", async name => {
+  const text = (await readFile(path.join(dir, `references/${name}.md`), "utf8")).replace(/\s+/g, " ");
+  expect(text).toContain(`https://www.udibo.com/docs/identity/user-import#${name}-exports`);
+  expect(text).toMatch(/Never ask for the (connection string, its password or the file|key, either file or a hash)\./);
+});
