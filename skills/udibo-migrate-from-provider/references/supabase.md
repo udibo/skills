@@ -28,11 +28,19 @@ For the real import the owner runs the query in
 [Supabase exports](https://www.udibo.com/docs/identity/user-import#supabase-exports)
 against their own project and chooses the file it writes in the dashboard. Never
 ask for the connection string, its password or the file. The query keeps
-bcrypt and Argon2 hashes, active bans with their end dates, verified factors,
-and Google, GitHub, Discord and Apple links. It puts the old user ID in
-`sourceSubject` and `metadata.supabase.id`, so reconcile on those instead of
-the two `metadata.old` fields above. It leaves out deleted, anonymous,
-phone-only and single sign-on users. Count them separately.
+bcrypt and Argon2 hashes, active bans with their end dates, whether each person
+had a verified factor, and Google, GitHub, Discord and Apple links. It leaves
+out deleted, anonymous, phone-only and single sign-on users. Count them
+separately. A banned person who is left out has no account here, so they can
+sign up again with the same address.
+
+The old user ID is kept in `metadata.supabase.id`, so match your own records on
+that instead of the two `metadata.old` fields above. `sourceSubject` is kept
+only if the owner fills in **Compare later exports** on the first import, so the
+owner does that if anyone can still be banned before the switch. Just before
+the switch, the owner runs the query again and imports that file with **Review
+changes to existing accounts only**. That review does not apply a ban that has
+an end date, so the owner disables that person by hand.
 
 Help the owner decide its `emails_checked` answer. Use `yes` only if **Confirm
 email** was on for as long as the project has had users and people could sign

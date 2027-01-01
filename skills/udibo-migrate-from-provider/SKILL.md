@@ -84,7 +84,8 @@ Have the owner check the results below and answer what the page still asks.
 
 For a record you convert, such as one from Cognito, preserve the verified flag
 only with proof.
-Use `sourceSubject` for later comparisons and `metadata.oldIssuer` plus
+Use `sourceSubject` for later comparisons, which work only when the owner fills
+in **Compare later exports** on the first import, and `metadata.oldIssuer` plus
 `metadata.oldSubject` for private ID reconciliation. Keep the source,
 time of export and a protected ledger of old and new IDs. Never grant roles
 from profile text. Carry blocks as `disabled: true`. Hold unclear blocks

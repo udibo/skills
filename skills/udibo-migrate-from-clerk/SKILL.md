@@ -313,26 +313,42 @@ files in the dashboard, with no converter:
    adds the list when the page asks. The page matches the files by Clerk user ID
    in the browser and refuses a list that is missing someone in the CSV. It
    imports anyone banned, locked or deprovisioned as disabled.
-3. If people can still be added or banned in Clerk before the switch, the owner
-   fills in Compare later exports on this first import. It cannot be added later.
-4. The owner reviews the preview and confirms it. Ask for the counts only:
-   imported, imported as disabled, skipped and refused. Imported as disabled
-   should match the people Clerk shows as banned, locked or deprovisioned.
-   Reconcile skipped accounts before confirming, because an account that is
+3. If people can still be banned in Clerk before the switch, the owner fills in
+   Compare later exports on this first import, and on every import of other
+   people. It cannot be added later. Just before the switch, the person makes
+   both files again. The owner imports them with the same source directory, the
+   new export time and **Review changes to existing accounts only**, at most 500
+   people at a time. That review creates no accounts, so the owner imports
+   people who are new in Clerk separately.
+4. The owner chooses **Import nothing** for records that can't be imported, then
+   reviews the preview. Ask for the counts only: imported, imported as disabled
+   (not shown when it is zero), skipped, refused, and the people left out before
+   upload, either because only the list has them or because they have no email
+   or username.
+5. Every blocked person must be accounted for. Imported as disabled, plus any
+   blocked people who were skipped, refused or left out, should equal the people
+   Clerk shows as banned, locked or deprovisioned. Resolve each blocked person
+   who is skipped, refused or left out before confirming. Without an account
+   here, they can sign up again with the same address. An account that is
    skipped keeps the access it already has in the tenant.
-5. The person deletes both files and any copies. The CSV can hold authenticator
+6. The person deletes both files and any copies. The CSV can hold authenticator
    secrets, which the page never uploads.
 
-Do not convert the files with the script in the example's history. An older
-version leaves out who is banned, and no version reads `deprovisioned`, so
-someone a company removed could arrive able to sign in.
+To start with a test group, keep only those rows in a copy of the CSV and use
+the full list.
 
-The page reads each person's second-factor history from the list and records it
-as `"hadSecondFactor": true` or `false`. In a file the person edits by hand, use
-`true` for prior second-factor use or unknown status, and `false` only when
-certain the person never used one. If the page reports missing answers, the
-owner chooses **Not sure**. Never add authenticator secrets or backup codes to
-a file.
+Do not convert the files with the example's converter script, at any version.
+The version in the step 3 tag leaves out who is banned, and none reads
+`deprovisioned`, so someone a company removed could arrive able to sign in.
+
+The page records `"hadSecondFactor"` from what Clerk shows now: the list's
+second-factor flags and any authenticator secret in the CSV. It cannot see a
+factor someone removed earlier. To correct a person, the owner adds
+`"hadSecondFactor": true` to their entry in the user list. The page ignores a
+`hadSecondFactor` or `disabled` column added to the CSV. Use `true` for prior
+second-factor use or unknown status, and `false` only when certain the person
+never used one. If the page reports missing answers, the owner chooses
+**Not sure**. Never add authenticator secrets or backup codes to a file.
 
 For prior or uncertain enrollment, the person must sign in with the old
 password, use the code sent to the original verified email address, then

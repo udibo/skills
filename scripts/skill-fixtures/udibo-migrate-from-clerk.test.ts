@@ -142,6 +142,9 @@ test("the hosted path has the person import Clerk's own two files without a conv
   expect(hosted).toContain("You never run any part of an import, export, preview and status included.");
   expect(hosted).toContain("https://www.udibo.com/docs/identity/user-import#clerk-exports");
   expect(hosted).toContain("Never ask for either file, its contents or the Clerk secret key.");
-  expect(hosted).toMatch(/banned, locked or deprovisioned as disabled/);
-  expect(markdown).not.toMatch(/clerk-to-udibo|users\.ndjson/);
+  expect(hosted).toContain("It imports anyone banned, locked or deprovisioned as disabled.");
+  expect(hosted).toContain("Resolve each blocked person who is skipped, refused or left out before confirming.");
+  expect(hosted).toContain("new export time and **Review changes to existing accounts only**");
+  expect(hosted).toContain("The page ignores a `hadSecondFactor` or `disabled` column added to the CSV.");
+  expect(hosted).toContain("Do not convert the files with the example's converter script, at any version.");
 });
