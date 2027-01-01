@@ -447,18 +447,34 @@ test.each([
 
   psql("-c", `
     INSERT INTO "organization" VALUES ('o1', 'North "1"', 'north', NULL, '{}'), ('o2', 'Empty', 'empty', NULL, NULL);
-    INSERT INTO "member" VALUES ('m1', 'b-ann', 'o1', 'owner'), ('m2', 'b-bea', 'o1', 'admin, billing'), ('m3', 'b-none', 'o1', NULL);`);
+    INSERT INTO "member" VALUES ('m1', 'b-ann', 'o1', 'owner'), ('m2', 'b-bea', 'o1', 'admin, project manager'), ('m3', 'b-none', 'o1', NULL);`);
   psql("-f", "export-organizations.sql", "-o", "old-organizations.json");
   const old = await exported();
   expect(old.organizations).toEqual([
     { id: "o1", slug: "north", name: 'North "1"', members: [
-      { user: "b-ann", roles: ["owner"] }, { user: "b-bea", roles: ["admin", "billing"] }, { user: "b-none", roles: [] },
+      { user: "b-ann", roles: ["owner"] }, { user: "b-bea", roles: ["admin", "project manager"] }, { user: "b-none", roles: [] },
     ] },
     { id: "o2", slug: "empty", name: "Empty", members: [] },
   ]);
 
   const { plan, client, move } = project.mover;
   const target = tenant([{ id: "u-ann", metadata: { betterAuth: { id: "b-ann" } } }, { id: "u-bea", metadata: { betterAuth: { id: "b-bea" } } }]);
-  await move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0), plan(old, { owner: "owner", admin: "admin", billing: null, "": "member" }), true);
+  await move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0), plan(old, { owner: "owner", admin: "admin", "project manager": null, "": "member" }), true);
   expect([...target.members.keys()]).toEqual(["organizations/org-0/members u-ann owner", "organizations/org-0/members u-bea admin"]);
+}, 90_000);
+
+test.each([
+  ["there twice", 'ADD COLUMN user_id text DEFAULT \'b-eve\''],
+  ["missing", 'RENAME COLUMN "organizationId" TO tenant_id'],
+])("the Better Auth query stops when a column it needs is %s, so nobody joins by mistake or is dropped", async (_case, change) => {
+  await using project = await setup("provider");
+  await using postgres = await startPostgres();
+  const psql = (...args: string[]) => execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", "-qAt", ...args, postgres.url], { cwd: project.dir, encoding: "utf8", stdio: "pipe" });
+  psql("-c", `
+    CREATE TABLE "organization" (id text, name text, slug text);
+    CREATE TABLE "member" (id text, "userId" text, "organizationId" text, role text);
+    INSERT INTO "organization" VALUES ('o1', 'North', 'north');
+    INSERT INTO "member" VALUES ('m1', 'b-ann', 'o1', 'owner');
+    ALTER TABLE "member" ${change};`);
+  expect(() => psql("-f", "export-organizations.sql", "-o", "old-organizations.json")).toThrow("Expected one column each for userid organizationid role in member");
 }, 90_000);

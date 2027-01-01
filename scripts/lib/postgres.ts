@@ -12,7 +12,12 @@ export async function startPostgres(): Promise<RunningPostgres> {
   const bin = process.env["PG_BIN"] ?? (await postgresBin());
   const dir = await mkdtemp(path.join(os.tmpdir(), "pg-"));
   const data = path.join(dir, "data");
-  execFileSync(path.join(bin, "initdb"), ["-D", data, "-A", "trust", "-U", "postgres", "--no-sync"], { stdio: "ignore", timeout: 60_000 });
+  try {
+    execFileSync(path.join(bin, "initdb"), ["-D", data, "-A", "trust", "-U", "postgres", "--no-sync"], { stdio: "ignore", timeout: 60_000 });
+  } catch (error) {
+    await rm(dir, { recursive: true, force: true });
+    throw error;
+  }
   const postgres = spawn(path.join(bin, "postgres"), ["-D", data, "-k", dir, "-c", "listen_addresses=", "-c", "fsync=off"], { stdio: "ignore" });
   process.once("exit", () => postgres.kill("SIGKILL"));
   const stop = async (): Promise<void> => {

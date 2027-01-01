@@ -124,6 +124,14 @@ organizations, whether to connect its directory in the tenant first or to move t
 members and remove leavers by hand. To leave them out, delete their rows, which
 carry `"fromDirectory": true`, from `old-organizations.json`.
 
+An organization with single sign-on and no directory has the same problem, and
+nothing in the file marks it. WorkOS adds members when they sign in, and a person
+the company blocked at its own identity provider can still be an active member
+there. Moved with an old password, they could sign in here. Have the person list
+every organization with a single sign-on connection. For each one, set up its
+connection in the tenant first or have the company confirm the member list, and
+delete the rows of everyone who left.
+
 ## Read the old organizations from Better Auth
 
 This reads the tables of Better Auth's organization plugin in Postgres. Another
@@ -131,18 +139,24 @@ database needs the person's own script that writes the same file.
 
 ```sql title="identity-move/export-organizations.sql"
 WITH organizations AS (
-  SELECT (SELECT jsonb_object_agg(replace(lower(key), '_', ''), value)
-          FROM jsonb_each(to_jsonb(t))) AS o
+  SELECT (SELECT CASE
+      WHEN count(*) = 3 AND count(DISTINCT name) = 3 THEN jsonb_object_agg(name, value)
+      ELSE to_jsonb(('Expected one column each for id name slug in organization, found: ' || coalesce(string_agg(key, ', '), 'none'))::integer) END
+    FROM jsonb_each(to_jsonb(t)), replace(lower(key), '_', '') AS name
+    WHERE name IN ('id', 'name', 'slug')) AS o
   FROM "organization" t
 ), members AS (
-  SELECT (SELECT jsonb_object_agg(replace(lower(key), '_', ''), value)
-          FROM jsonb_each(to_jsonb(t))) AS m
+  SELECT (SELECT CASE
+      WHEN count(*) = 3 AND count(DISTINCT name) = 3 THEN jsonb_object_agg(name, value)
+      ELSE to_jsonb(('Expected one column each for userid organizationid role in member, found: ' || coalesce(string_agg(key, ', '), 'none'))::integer) END
+    FROM jsonb_each(to_jsonb(t)), replace(lower(key), '_', '') AS name
+    WHERE name IN ('userid', 'organizationid', 'role')) AS m
   FROM "member" t
 ), grouped AS (
   SELECT m->>'organizationid' AS organization_id,
     json_agg(json_build_object(
       'user', m->>'userid',
-      'roles', array_remove(string_to_array(replace(coalesce(m->>'role', ''), ' ', ''), ','), '')
+      'roles', array_remove(regexp_split_to_array(btrim(coalesce(m->>'role', '')), '\s*,\s*'), '')
     ) ORDER BY m->>'userid') AS people
   FROM members
   GROUP BY m->>'organizationid'
@@ -164,9 +178,14 @@ string, leaving the password out so that `psql` asks for it. Run `umask 077` fir
 so that only their account can read the file. For the roles and their counts, they
 run `SELECT role, count(*) FROM "member" GROUP BY role` in the same database. A
 member can hold several roles, separated by commas, and each one needs its own
-line in `roles.json`. If the app renamed these tables or columns, agree the changed
-names first. Bans are on the user, so a banned person is refused when the members
-are added.
+line in `roles.json`. Column names may be in either style, such as `userId` or
+`user_id`. The query stops when one it needs is missing or is there twice. If the
+app renamed a table or column, agree the change to the query first.
+
+Compare `SELECT count(*) FROM "member"` with the people the move script counts
+before `--apply`. Rows whose organization is gone are left out, and a person with
+two agreed custom roles counts twice. Explain any other difference before the move.
+Bans are on the user, so a banned person is refused when the members are added.
 
 ## Add the members
 
