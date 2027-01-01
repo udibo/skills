@@ -49,3 +49,12 @@ test("a Supabase row without enrollment data keeps the ban, unknown MFA and unve
     email: row.email, emailVerified: false, disabled: true, disabledUntil: row.banned_until, hadSecondFactor: true,
   });
 });
+
+test("the Supabase reference sends the owner to the import guide's query and never takes the credentials", async () => {
+  const text = (await readFile(path.join(dir, "references/supabase.md"), "utf8")).replace(/\s+/g, " ");
+  expect(text).toContain("https://www.udibo.com/docs/identity/user-import#supabase-exports");
+  expect(text).toContain("Never ask for the connection string, its password or the file.");
+  expect(text).toContain("Otherwise use `no`.");
+  expect(text).toContain("That review does not apply a ban that has an end date");
+  expect(text).toMatch(/Use `yes` only if \*\*Confirm email\*\* was on for as long as the project has had users/);
+});
