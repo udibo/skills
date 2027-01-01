@@ -24,11 +24,27 @@ fields in the private mapping preview.
 {"sourceSubject":"01fae1b2-f749-4f9c-96b8-6ffb8feeb176","metadata":{"oldIssuer":"https://project.example/auth/v1","oldSubject":"01fae1b2-f749-4f9c-96b8-6ffb8feeb176"},"email":"pilot@example.com","emailVerified":false,"disabled":true,"disabledUntil":"2099-01-01T00:00:00Z","hadSecondFactor":true}
 ```
 
+For the real import the owner runs the query in
+[Supabase exports](https://www.udibo.com/docs/identity/user-import#supabase-exports)
+against their own project and chooses the file it writes in the dashboard. Never
+ask for the connection string, its password or the file. The query keeps
+bcrypt and Argon2 hashes, active bans with their end dates, verified factors,
+and Google, GitHub, Discord and Apple links. It puts the old user ID in
+`sourceSubject` and `metadata.supabase.id`, so reconcile on those instead of
+the two `metadata.old` fields above. It leaves out deleted, anonymous,
+phone-only and single sign-on users. Count them separately.
+
+Help the owner decide its `emails_checked` answer. Use `yes` only if **Confirm
+email** was on for as long as the project has had users and people could sign
+in only by email or with those four providers. Otherwise use `no`. With `no`,
+someone with a prior factor can arrive unverified and then needs administrator
+verification.
+
 Have the owner check verified factor enrollments and policy history without
 extracting factor material. A missing password or unsupported format leaves
-continuity unresolved. Only the owner may map a supported canonical bcrypt
-hash (cost 4 through 12) to `legacyCredential` privately. Never transform
-hashes or lower cost. Apply the prior-MFA hold in SKILL.md.
+continuity unresolved. Without the query, only the owner may map a supported
+canonical bcrypt hash (cost 4 through 12) to `legacyCredential` privately.
+Never transform hashes or lower cost. Apply the prior-MFA hold in SKILL.md.
 
 Test two users with distinct rows, an unverified address, a removed tenant
 member, and a banned account. Verify both allowed reads and denied writes

@@ -3,7 +3,7 @@ name: udibo-migrate-from-provider
 description: Plan and rehearse a move from Firebase Authentication, Amazon Cognito user pools or Supabase Auth to Udibo Identity. Preserve account links, disabled users, prior MFA, authorization rules and a route back.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Firebase Auth, Cognito, Supabase Auth"
@@ -46,7 +46,9 @@ Udibo Identity for hosted sign-in, account recovery and MFA with less operationa
 
 With the person's approval, prepare the two plans below. First have the owner
 verify two independent ways back into the tenant. The [import guide](https://www.udibo.com/docs/identity/user-import)
-is for the owner. All instructions for the rehearsal are bundled.
+is for the owner. The dashboard reads a Firebase JSON export and the file that
+guide's Supabase query writes, so neither needs a converter. All instructions
+for the rehearsal are bundled.
 
 ### Your own authorization server
 
@@ -76,7 +78,12 @@ Stop and report counts, missing evidence and rollback results.
 
 ## Phase B · owner-only cutover under separate approval
 
-For a converted record, preserve the verified flag only with proof.
+Firebase and Supabase files made as the import guide describes already carry
+the source ID and blocks, and second-factor history where the export has it.
+Have the owner check the results below and answer what the page still asks.
+
+For a record you convert, such as one from Cognito, preserve the verified flag
+only with proof.
 Use `sourceSubject` for later comparisons and `metadata.oldIssuer` plus
 `metadata.oldSubject` for private ID reconciliation. Keep the source,
 time of export and a protected ledger of old and new IDs. Never grant roles

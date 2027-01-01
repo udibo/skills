@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cp, readFile, symlink, writeFile } from "node:fs/promises";
+import { cp, readFile, symlink } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, expect, test } from "vitest";
 
@@ -22,7 +22,6 @@ const SKILL_FILES = ["server/oauth2.ts", "server/index.ts", "app/session.ts"];
 expect(skill.commands.map(command => command.text)).toEqual([
   "npm install --save-exact @udibo/oauth2@0.137.1 hono@4.13.17 react-router-hono-server@4.1.15",
   "npm uninstall @clerk/react-router @react-router/serve",
-  "node scripts/clerk-to-udibo.ts clerk-export.csv --users=clerk-users.json > users.ndjson",
 ]);
 
 afterEach(stopAllProcesses);
@@ -58,13 +57,10 @@ test("the inventory and both approval stops precede the actions they govern", ()
     previous = position;
   }
   const lines = markdown.split("\n");
-  for (const { line } of [...skill.commands.slice(0, 2), ...skill.files]) {
+  for (const { line } of [...skill.commands, ...skill.files]) {
     expect(line).toBeGreaterThan(lines.indexOf(gates[2]!) + 1);
     expect(line).toBeLessThan(lines.indexOf(gates[3]!) + 1);
   }
-  const converter = skill.commands[2]!.line;
-  expect(converter).toBeGreaterThan(lines.indexOf("### Hosted path: connect a tenant") + 1);
-  expect(converter).toBeLessThan(lines.indexOf("### Your own authorization server") + 1);
 });
 
 test("the SDK replacements in the skill match the upstream and adoption trees", () => {
@@ -140,39 +136,12 @@ test("the adopted app signs in through a local identity provider with the skill'
   expect(result.stdout).toMatch(/8 passed/);
 }, 390_000);
 
-test("the hosted path leaves the import to the person after the records are prepared", () => {
+test("the hosted path has the person import Clerk's own two files without a converter", () => {
   const text = markdown.replace(/\s+/g, " ");
   const hosted = text.slice(text.indexOf("### Hosted path: connect a tenant"), text.indexOf("### Your own authorization server"));
-  const personStep = hosted.indexOf("The import itself is the person's step");
-  expect(personStep).toBeGreaterThan(-1);
-  expect(hosted).toContain("You never run any part of an import, upload and status included.");
-  expect(hosted.indexOf(skill.commands[2]!.text)).toBeGreaterThan(personStep);
-  expect(hosted.indexOf("Hand the file to the person to upload")).toBeGreaterThan(hosted.indexOf(skill.commands[2]!.text));
-});
-
-test("the pinned converter keeps bcrypt digests and leaves out other hashers", async () => {
-  await using project = await fixtureProject(root);
-  const dir = project.path;
-  cloneStep(dir, example.converter);
-  const csv = [
-    "id,first_name,last_name,username,primary_email_address,primary_phone_number,verified_email_addresses,unverified_email_addresses,verified_phone_numbers,unverified_phone_numbers,totp_secret,password_digest,password_hasher,created_at,backup_codes",
-    "user_synthA,Ada,Example,ada,Ada@Example.test,,ada@example.test,,,,,$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy,bcrypt,2026-12-04T04:42:41Z,",
-    "user_synthB,Bo,Example,,bo@example.test,,,,,,,$argon2id$v=19$m=65536$c2FsdA$aGFzaA,argon2id,2026-12-04T04:43:10Z,",
-  ].join("\n");
-  await writeFile(path.join(dir, "clerk-export.csv"), `${csv}\n`);
-  const api = [{ id: "user_synthB", banned: false, locked: true }, { id: "user_synthA", banned: true, locked: false }];
-  const source = path.join(dir, "clerk-users.json");
-  await writeFile(source, JSON.stringify([api[0], { id: "user_synthA", banned: false }]));
-  expect(() => execFileSync("sh", ["-c", skill.commands[2]!.text], { cwd: dir, stdio: "pipe" })).toThrow(/locked flags/);
-  expect(await readFile(path.join(dir, "users.ndjson"), "utf8")).toBe("");
-  await writeFile(source, JSON.stringify(api));
-  execFileSync("sh", ["-c", skill.commands[2]!.text], { cwd: dir, timeout: 30_000, stdio: ["ignore", "ignore", "pipe"] });
-  const records = (await readFile(path.join(dir, "users.ndjson"), "utf8")).trim().split("\n").map(line => JSON.parse(line));
-  expect(records.map(record => record.disabled)).toEqual([true, true]);
-  expect(records.find(record => record.email === "ada@example.test")).toMatchObject({
-    emailVerified: true,
-    username: "ada",
-    legacyCredential: expect.stringContaining("$2a$10$"),
-  });
-  expect(records.some(record => record.email === "bo@example.test" && "legacyCredential" in record)).toBe(false);
+  expect(hosted).toContain("You never run any part of an import, export, preview and status included.");
+  expect(hosted).toContain("https://www.udibo.com/docs/identity/user-import#clerk-exports");
+  expect(hosted).toContain("Never ask for either file, its contents or the Clerk secret key.");
+  expect(hosted).toMatch(/banned, locked or deprovisioned as disabled/);
+  expect(markdown).not.toMatch(/clerk-to-udibo|users\.ndjson/);
 });

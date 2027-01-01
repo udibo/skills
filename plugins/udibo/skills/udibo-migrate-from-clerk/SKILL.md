@@ -3,7 +3,7 @@ name: udibo-migrate-from-clerk
 description: Move a server-rendered React Router app from @clerk/react-router to @udibo/oauth2 in two phases. Phase A replaces Clerk's SDK with a server-held session and keeps Clerk as the issuer through a Clerk OAuth application. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing React Router app that signs in with @clerk/react-router.
 license: MIT
 metadata:
-  version: "0.3.1"
+  version: "0.4.0"
   targets: "@udibo/oauth2@0.137.1, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Clerk"
@@ -299,12 +299,40 @@ through the app's configuration. The app's code does not change. The person can 
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
 
-Before upload, have the owner check the converted file against the source.
-Use `"hadSecondFactor": true` for prior second-factor use or unknown status.
-Use `false` only when certain the person never used one. For missing answers
-the owner chooses **Not sure** in the dashboard. Record individual answers
-when they differ. Evidence of enrollment takes precedence. Never include
-authenticator secrets or backup codes.
+The import is the person's step. You never run any part of an import, export,
+preview and status included. An owner of the tenant imports Clerk's own two
+files in the dashboard, with no converter:
+
+1. The person makes both files as
+   [the import guide](https://www.udibo.com/docs/identity/user-import#clerk-exports)
+   describes: the CSV from the Clerk Dashboard, under Settings, User exports,
+   then the user list from Clerk's Backend API. Only the CSV has password
+   digests, and only the list says who is banned, locked or deprovisioned.
+   Never ask for either file, its contents or the Clerk secret key.
+2. The owner opens Users, More ways to add, Import users, chooses the CSV and
+   adds the list when the page asks. The page matches the files by Clerk user ID
+   in the browser and refuses a list that is missing someone in the CSV. It
+   imports anyone banned, locked or deprovisioned as disabled.
+3. If people can still be added or banned in Clerk before the switch, the owner
+   fills in Compare later exports on this first import. It cannot be added later.
+4. The owner reviews the preview and confirms it. Ask for the counts only:
+   imported, imported as disabled, skipped and refused. Imported as disabled
+   should match the people Clerk shows as banned, locked or deprovisioned.
+   Reconcile skipped accounts before confirming, because an account that is
+   skipped keeps the access it already has in the tenant.
+5. The person deletes both files and any copies. The CSV can hold authenticator
+   secrets, which the page never uploads.
+
+Do not convert the files with the script in the example's history. An older
+version leaves out who is banned, and no version reads `deprovisioned`, so
+someone a company removed could arrive able to sign in.
+
+The page reads each person's second-factor history from the list and records it
+as `"hadSecondFactor": true` or `false`. In a file the person edits by hand, use
+`true` for prior second-factor use or unknown status, and `false` only when
+certain the person never used one. If the page reports missing answers, the
+owner chooses **Not sure**. Never add authenticator secrets or backup codes to
+a file.
 
 For prior or uncertain enrollment, the person must sign in with the old
 password, use the code sent to the original verified email address, then
@@ -313,36 +341,6 @@ email link or social sign-in cannot replace these checks. If the old password
 cannot be checked, the inbox is missing, changed, unverified or inaccessible,
 or the old issuer returns `mfa_required`, arrange administrator help with
 independent identity verification before switching.
-
-Prepare the import records from Clerk's export. The person downloads the CSV
-from the Clerk Dashboard, under Settings, User exports; only that export
-carries password digests. The import itself is the person's step: an owner of
-the tenant uploads the file in the dashboard under Users, More ways to add,
-Import users, reviews the preview of every record and confirms it, as
-[the user import guide](https://www.udibo.com/docs/identity/user-import#import-from-the-dashboard)
-describes. You never run any part of an import, upload and status included.
-Ask the person to tell you the imported, skipped and refused counts the
-preview shows.
-
-The historical tags omit account restrictions. Rehearse only from a clean
-local checkout supplied by the person at the exact commit of the
-[reviewed converter](https://github.com/udibo/migrate-from-clerk-react-router/tree/5ff92fb166262c91d83127f18cbe9f99d7b371db).
-Stop if that revision is unavailable or the workspace differs. In that checkout,
-match each synthetic CSV row to a unique Backend API user by ID. Require
-boolean `banned` and `locked` fields. If either is true, keep the account
-with `"disabled": true`. If either is missing or the match is ambiguous,
-stop and ask the person to verify the source in Clerk. Never assume active.
-Use a private directory and convert only after resolving all unknowns:
-
-```sh
-node scripts/clerk-to-udibo.ts clerk-export.csv --users=clerk-users.json > users.ndjson
-```
-
-The converter keeps bcrypt and Django PBKDF2 digests, which the tenant checks
-at the first sign-in. Ask the person to compare the disabled and passwordless
-counts with the preview and reconcile skipped duplicates before confirming.
-A skipped account could still be active. Hand the file to
-the person to upload, as above. Keep the export and generated files private.
 
 ### Your own authorization server
 
@@ -377,16 +375,21 @@ Plan this order with the person. They handle each live step.
 
 Before promising anything, confirm the source schema on a synthetic export.
 
-- Only Clerk's dashboard CSV carries password digests. Its Backend API and CLI
-  exports leave them out.
-- Digests from other hashers, such as `argon2`, `scrypt_firebase` and `phpass`,
-  do not import. Consider passwordless sign-in only if the destination
-  allows it and the person is known to have had no second factor. Arrange
-  help for everyone else whose old password cannot be checked.
+- Only Clerk's dashboard CSV carries password digests. Its Backend API list
+  leaves them out. The hosted import can't use the file `clerk migrate export`
+  writes, which leaves out locks and social accounts.
+- The hosted import reads bcrypt, Argon2id, Argon2i and Django PBKDF2 digests
+  within its [work limits](https://www.udibo.com/docs/identity/user-import#which-password-hashes-we-can-carry).
+  Clerk uses bcrypt unless the company moved users in with another hash. Digests
+  from other hashers, such as `scrypt_firebase` and `phpass`, do not import.
+  Consider passwordless sign-in only if the destination allows it and the person
+  is known to have had no second factor. Arrange help for everyone else whose
+  old password cannot be checked.
 - Authenticator enrollments, sessions, phone numbers and extra email addresses
   do not transfer.
 - Keep a mapping from each Clerk user ID to the destination account for the
-  app's stored data. Never link two accounts because their email matches.
+  app's stored data. The hosted import keeps the old ID in `metadata.clerk.id`.
+  Never link two accounts because their email matches.
 
 For a destination that is neither the hosted service nor built on
 `@udibo/oauth2`, the app's side is the same settings change, and moving the
