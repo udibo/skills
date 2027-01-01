@@ -18,8 +18,8 @@ Use the one matching local reference.
 
 - [Firebase Auth](references/firebase.md) covers a Firebase JSON export,
   missing users, custom claims and project-specific password settings.
-- [Cognito](references/cognito.md) covers user pools, groups, aliases,
-  federated users and passwords that cannot be exported.
+- [Cognito](references/cognito.md) covers user pools, groups, federated
+  users and checking the old password at first sign-in.
 - [Supabase Auth](references/supabase.md) covers users, factors, bans,
   linked identities and database policies tied to the existing subject.
 - [Better Auth](references/better-auth.md) covers a library in the app itself:
@@ -84,13 +84,12 @@ Stop and report counts, missing evidence and rollback results.
 
 ## Phase B · owner-only cutover under separate approval
 
-Firebase, Supabase, Better Auth and WorkOS files made as the import guide
+Firebase, Supabase, Better Auth, WorkOS and Cognito files made as the import guide
 describes already carry the source ID, and blocks and second-factor history where
 the export has them.
 Have the owner check the results below and answer what the page still asks.
 
-For a record you convert, such as one from Cognito, preserve the verified flag
-only with proof.
+For a record you convert yourself, preserve the verified flag only with proof.
 Use `sourceSubject` for later comparisons, which work only when the owner fills
 in **Compare later exports** on the first import, and `metadata.oldIssuer` plus
 `metadata.oldSubject` for private ID reconciliation. Keep the source,

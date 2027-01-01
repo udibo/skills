@@ -36,7 +36,8 @@ test("a Cognito username is distinct from sub, and the string false is unverifie
   expect(row.Username).not.toBe(fields.sub);
   expect(fields.email_verified).toBe("false");
   expect(preview).toEqual({
-    sourceSubject: fields.sub, metadata: {oldIssuer: "https://pool.example/blue", oldSubject: fields.sub},
+    sourceSubject: fields.sub, username: row.Username, remotePassword: {subject: fields.sub, login: row.Username},
+    metadata: {cognito: {sub: fields.sub, username: row.Username, groups: ["staff"]}},
     email: fields.email, emailVerified: fields.email_verified === "true",
     disabled: row.Enabled === false, hadSecondFactor: true,
   });
@@ -81,8 +82,8 @@ test("a WorkOS user keeps both IDs, the unverified address and the prior factor"
   });
 });
 
-test.each(["better-auth", "workos"])("the %s reference sends the owner to the import guide and never takes a secret", async name => {
+test.each(["better-auth", "cognito", "workos"])("the %s reference sends the owner to the import guide and never takes a secret", async name => {
   const text = (await readFile(path.join(dir, `references/${name}.md`), "utf8")).replace(/\s+/g, " ");
   expect(text).toContain(`https://www.udibo.com/docs/identity/user-import#${name}-exports`);
-  expect(text).toMatch(/Never ask for the (connection string, its password or the file|key, either file or a hash)\./);
+  expect(text).toMatch(/Never ask for (the connection string, its password or the file|the key, either file or a hash|AWS credentials, a password or the file)\./);
 });
