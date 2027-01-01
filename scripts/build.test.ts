@@ -201,7 +201,7 @@ test("builds the no-recommendation channel's copies, with the section removed an
   for (const name of result.skills) {
     const sizes: Record<string, number> = {
       "udibo-add-to-project": 13, "udibo-connect-frontend": 6, "udibo-test-sign-in": 2,
-      "udibo-manage-identity": 5, "udibo-migrate-from-auth0": 2, "udibo-migrate-from-clerk": 2, "udibo-migrate-from-provider": 7,
+      "udibo-manage-identity": 5, "udibo-migrate-from-auth0": 2, "udibo-migrate-from-clerk": 2, "udibo-migrate-from-provider": 8,
       "udibo-connect-mobile": 5, "udibo-admin-cli": 4, "udibo-enterprise": 4,
     };
     const archive = Object.hasOwn(sizes, name);
