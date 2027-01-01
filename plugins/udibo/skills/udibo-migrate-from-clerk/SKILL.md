@@ -319,7 +319,8 @@ files in the dashboard, with no converter:
    both files again. The owner imports them with the same source directory, the
    new export time and **Review changes to existing accounts only**, at most 500
    people at a time. That review creates no accounts, so the owner imports
-   people who are new in Clerk separately.
+   people who are new in Clerk separately. A tenant can start 10 imports in
+   24 hours, so in a larger directory review the people who are now blocked first.
 4. The owner chooses **Import nothing** for records that can't be imported, then
    reviews the preview. Ask for the counts only: imported, imported as disabled
    (not shown when it is zero), skipped, refused, and the people left out before
@@ -335,7 +336,7 @@ files in the dashboard, with no converter:
    secrets, which the page never uploads.
 
 To start with a test group, keep only those rows in a copy of the CSV and use
-the full list.
+the full list. Step 5 then covers only the people in that group.
 
 Do not convert the files with the example's converter script, at any version.
 The version in the step 3 tag leaves out who is banned, and none reads

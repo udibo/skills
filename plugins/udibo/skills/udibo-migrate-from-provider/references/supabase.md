@@ -38,9 +38,12 @@ The old user ID is kept in `metadata.supabase.id`, so match your own records on
 that instead of the two `metadata.old` fields above. `sourceSubject` is kept
 only if the owner fills in **Compare later exports** on the first import, so the
 owner does that if anyone can still be banned before the switch. Just before
-the switch, the owner runs the query again and imports that file with **Review
-changes to existing accounts only**. That review does not apply a ban that has
-an end date, so the owner disables that person by hand.
+the switch, the owner runs the query again and imports that file, at most 500
+people at a time, with the same source directory, the new export time and
+**Review changes to existing accounts only**. A tenant can start 10 imports in
+24 hours, so review the people who are now blocked first. That review creates no
+accounts, so the owner imports new people separately. That review does not apply
+a ban that has an end date, so the owner disables that person by hand.
 
 Help the owner decide its `emails_checked` answer. Use `yes` only if **Confirm
 email** was on for as long as the project has had users and people could sign
