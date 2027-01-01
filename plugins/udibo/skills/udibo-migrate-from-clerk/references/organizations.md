@@ -101,6 +101,12 @@ The person sets `CLERK_SECRET_KEY` and runs it from `identity-move` with Node.js
 prints the totals and every role name. Compare the totals with the old
 dashboard, then finish `roles.json`.
 
+Someone a company blocked at its own identity provider can still be a member at
+Clerk, and could sign in here with an old password. Have the person list every
+organization with a single sign-on connection, have each company confirm its
+member list, and delete the rows of everyone who left from
+`old-organizations.json`.
+
 ## Add the members
 
 ```js title="identity-move/move-organizations.mjs"

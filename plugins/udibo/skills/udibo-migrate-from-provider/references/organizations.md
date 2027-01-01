@@ -128,9 +128,10 @@ An organization with single sign-on and no directory has the same problem, and
 nothing in the file marks it. WorkOS adds members when they sign in, and a person
 the company blocked at its own identity provider can still be an active member
 there. Moved with an old password, they could sign in here. Have the person list
-every organization with a single sign-on connection. For each one, set up its
-connection in the tenant first or have the company confirm the member list, and
-delete the rows of everyone who left.
+every organization with a single sign-on connection, have each company confirm its
+member list, and delete the rows of everyone who left. Connecting its single
+sign-on here is not enough, because other ways to sign in stay open until the
+organization requires it.
 
 ## Read the old organizations from Better Auth
 
