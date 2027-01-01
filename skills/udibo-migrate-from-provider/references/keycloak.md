@@ -45,6 +45,9 @@ The script records groups and roles in `metadata.keycloak` and grants nothing. M
 explicitly to application permissions and test a removed role. Attributes arrive in
 `userMetadata`, which people can see and edit, so never read a plan or role there.
 
+Keycloak's own Organizations don't come across. Recreate them in Udibo and agree on each
+member's role with the owner.
+
 The old user ID is kept in `metadata.keycloak.id`, so match your own records on that
 instead of the two `metadata.old` fields in SKILL.md.
 
