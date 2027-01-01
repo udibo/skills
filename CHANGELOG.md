@@ -6,6 +6,7 @@
 - Add project CLI examples for deployment checks, scoped reads, audit summaries and a create-only provisioning preview. Live operations stay with the operator.
 - Connect an existing directory to app access, check offboarding and build a tenant-bound admin page and invitation widget. The examples require a directory source and an app backend.
 - Import Clerk's own two files and the Supabase query's file in the Udibo dashboard. The Clerk skill no longer uses a converter, which could let someone a company had removed sign in again.
+- Move organizations, their members and agreed roles to a hosted tenant after a Clerk or Auth0 user import. The person runs both scripts, people are matched by their old user ID, and a second run adds only what is missing.
 - Keep the `@udibo/oauth2` 0.137.1 pin, both coding clients and the two alternative ChatGPT packages.
 
 ## 0.2.0

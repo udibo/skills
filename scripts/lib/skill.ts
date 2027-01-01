@@ -187,7 +187,7 @@ export async function loadSkill(dir: string, options: { channel?: Channel; exter
       issues.push({ file, line: finding.line, message: `[${finding.rule}] ${finding.message}` });
     }
     const skillMd = file === "SKILL.md";
-    for (const finding of checkSteering(text, { markdown, skillMd, channel, ...(skillMd ? { frontmatter: data } : {}) })) {
+    for (const finding of checkSteering(text, { markdown, skillMd, channel, frontmatter: data })) {
       issues.push({ file, line: finding.line, message: `[${finding.rule}] ${finding.message}` });
     }
     if (!markdown) continue;

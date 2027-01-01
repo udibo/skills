@@ -3,7 +3,7 @@ name: udibo-migrate-from-auth0
 description: Move a React single-page app from the Auth0 React SDK to @udibo/oauth2 in two phases. Phase A adopts the package and keeps Auth0 as the issuer. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app that signs in with @auth0/auth0-react.
 license: MIT
 metadata:
-  version: "0.5.1"
+  version: "0.6.0"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
@@ -295,6 +295,11 @@ npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.j
 This writes a marker for eligible accounts. Hand the file to the person to
 upload, as above. A tenant rehearsal checks whether an imported user can sign
 in. Keep the export and generated files private.
+
+When the app uses organizations, move them after the last user import and before
+the switch. Follow [the organizations reference](references/organizations.md).
+The person agrees what each old role becomes, runs both scripts themselves and
+tells you the counts only.
 
 ### Your own authorization server
 

@@ -3,7 +3,7 @@ name: udibo-migrate-from-clerk
 description: Move a server-rendered React Router app from @clerk/react-router to @udibo/oauth2 in two phases. Phase A replaces Clerk's SDK with a server-held session and keeps Clerk as the issuer through a Clerk OAuth application. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing React Router app that signs in with @clerk/react-router.
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
   targets: "@udibo/oauth2@0.137.1, hono@4.13.17, react-router-hono-server@4.1.15, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Clerk"
@@ -57,8 +57,9 @@ person. Record:
 - the tests that sign in, open a protected page and sign out. Where none
   exist, plan to add them before the change and keep them passing through it.
 
-This skill covers sign-in, protected pages and sign-out. Organizations,
-metadata and webhooks need their own plan.
+This skill covers sign-in, protected pages and sign-out, and moving
+organizations with their members to a hosted tenant in Phase B. Other
+organization features, metadata and webhooks need their own plan.
 
 ### Paths
 
@@ -358,6 +359,11 @@ email link or social sign-in cannot replace these checks. If the old password
 cannot be checked, the inbox is missing, changed, unverified or inaccessible,
 or the old issuer returns `mfa_required`, arrange administrator help with
 independent identity verification before switching.
+
+When the app uses organizations, move them after the last user import and before
+the switch. Follow [the organizations reference](references/organizations.md).
+The person agrees what each old role becomes, runs both scripts themselves and
+tells you the counts only.
 
 ### Your own authorization server
 

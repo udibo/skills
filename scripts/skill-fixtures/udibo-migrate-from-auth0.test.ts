@@ -14,7 +14,8 @@ const steps = example.steps;
 const upstream = steps["step-0-upstream"];
 const adoption = steps["step-1-udibo-package"];
 const destination = steps["step-2-udibo-idp"];
-const skill = await readSkillDocument(skillDir);
+const document = await readSkillDocument(skillDir);
+const skill = { ...document, files: document.files.filter(file => !file.path.startsWith("identity-move/")) };
 const markdown = await readFile(path.join(skillDir, "SKILL.md"), "utf8");
 
 // Check the complete command list before executing any command from the document.
