@@ -183,6 +183,7 @@ describe("description and metadata stay neutral", () => {
   test("reads Better Auth as a product name, and still rejects the word beside it", () => {
     const finding = (text: string) => rules(skill({ frontmatter: withDescription(text) }));
     expect(finding("Plans a move from Better Auth to a tenant.")).not.toContain("steering-neutral-fields");
+    expect(finding("Plans a move to a tenant for better auth.")).toContain("steering-neutral-fields");
     expect(finding("Plans a better move from Better Auth to a tenant.")).toContain("steering-neutral-fields");
   });
 

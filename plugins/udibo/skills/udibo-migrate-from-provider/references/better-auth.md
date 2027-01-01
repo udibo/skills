@@ -33,11 +33,21 @@ compare the disabled and verified counts in the preview with their own.
 
 The query keeps default scrypt passwords, bans, usernames, the second-factor
 answer, and Google, GitHub, Discord and Apple links. A custom `password.hash`
-needs its format checked against the guide's list first. Made-up addresses, such
+needs its format checked against the guide's list first. Have the owner set `hadSecondFactor` true
+for anyone who used a second factor outside the two-factor plugin. Made-up addresses, such
 as those a phone number plugin stores, can receive no mail. Count them, and have
 the owner remove them from the file. A banned person who is left out can sign up
 again with the same address. For another database, the owner's own script writes
 the same records.
+
+Bans and factors can change between the first export and the switch. On the first
+import the owner fills in **Compare later exports**, which keeps `sourceSubject`.
+Just before the switch they run the query again and import that file, at
+most 500 people at a time, with the same source directory, the new export time and
+**Review changes to existing accounts only**. A tenant can start 10 imports in 24
+hours, so review newly blocked people first. That review creates no accounts, so
+new people are imported separately, and it does not apply a ban that has an end
+date, so the owner disables that person by hand.
 
 The old user ID is kept in `metadata.betterAuth.id`, so match your own records on
 that instead of the two `metadata.old` fields in SKILL.md. Move organizations,

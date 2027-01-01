@@ -28,15 +28,25 @@ their own API key and choose the file it writes in the dashboard. Never ask for
 the key, either file or a hash. Ask only for the counts the script prints.
 
 The script gives a password only to a user with the same address and name who
-existed when the owner asked for the file. It keeps bcrypt, Argon2 and PBKDF2
-hashes as WorkOS stores them, and Google, GitHub and Apple links. Formats WorkOS
-wrapped in bcrypt, and its scrypt, cannot be checked here. Plan those people with
-the ones who have no password.
+existed when the owner asked for the file. Without a name, the user must also be
+unchanged since then. It carries bcrypt, Argon2id, Argon2i and unwrapped PBKDF2
+hashes within the guide's limits, and Google, GitHub and Apple links. Formats
+WorkOS wrapped in bcrypt, and its scrypt and Firebase scrypt, cannot be checked
+here. Plan those people with the ones who have no password.
 
 WorkOS lists only the authenticator apps people have now. Have the owner mark
 `hadSecondFactor` true for anyone who used SMS codes or a passkey as a second
 step, or who removed an app. Restrictions set in Radar are not in the file, so
 list those people and mark them `disabled: true`.
+
+Bans and factors can change between the first export and the switch. On the first
+import the owner fills in **Compare later exports**, which keeps `sourceSubject`.
+Just before the switch they run the script again and import that file, at
+most 500 people at a time, with the same source directory, the new export time and
+**Review changes to existing accounts only**. A tenant can start 10 imports in 24
+hours, so review newly blocked people first. That review creates no accounts, so
+new people are imported separately. A fresh file holds no Radar
+restrictions, so mark those people `disabled: true` in it again.
 
 People who sign in through a customer's single sign-on are users too. Decide with
 the owner whether to remove their records, because an imported account can also
