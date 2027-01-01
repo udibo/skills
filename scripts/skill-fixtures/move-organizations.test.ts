@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -20,12 +20,13 @@ async function setup(provider: string) {
   await writeFileBlocks(project.path, fileBlocks(await reference(provider)));
   const dir = path.join(project.path, "identity-move");
   const load = (name: string) => import(pathToFileURL(path.join(dir, name)).href);
-  return { dir, exporter: await load("export-organizations.mjs"), mover: await load("move-organizations.mjs"), [Symbol.asyncDispose]: () => project[Symbol.asyncDispose]() };
+  return { dir, load, exporter: await load("export-organizations.mjs"), mover: await load("move-organizations.mjs"), [Symbol.asyncDispose]: () => project[Symbol.asyncDispose]() };
 }
 
 /** A tenant held in memory that answers the five Management API calls as the service documents them. */
 function tenant(users: object[], organizations: any[] = []) {
   const members = new Map<string, string>();
+  const tiers = ["owner", "admin", "member"];
   const calls: Call[] = [];
   let limited = true;
   const fetcher = async (url: string, init: RequestInit) => {
@@ -37,6 +38,7 @@ function tenant(users: object[], organizations: any[] = []) {
       return Response.json({}, { status: 429, headers: { "retry-after": "1" } });
     }
     if (call.method === "GET") {
+      if (call.url.searchParams.get("limit") !== "100") return Response.json({}, { status: 400 });
       const rows = route === "users" ? users : organizations;
       const start = Number(call.url.searchParams.get("cursor") ?? 0);
       return Response.json({ data: rows.slice(start, start + 2), hasMore: start + 2 < rows.length, cursors: { next: String(start + 2) } });
@@ -49,9 +51,11 @@ function tenant(users: object[], organizations: any[] = []) {
     const key = route + " " + call.body.userId + " " + call.body.role;
     if (call.body.userId === "u-unproved") return Response.json({ reason: "email_unverified" }, { status: 409 });
     if (call.body.userId === "u-disabled") return Response.json({}, { status: 403 });
-    const held = members.has(key);
-    members.set(key, call.body.role);
-    return Response.json({}, { status: held ? 200 : 201 });
+    const prefix = key.slice(0, key.lastIndexOf(" ") + 1);
+    const satisfying = [call.body.role, ...tiers.slice(0, Math.max(0, tiers.indexOf(call.body.role)))];
+    const held = satisfying.find((role) => members.has(prefix + role));
+    if (held === undefined) members.set(key, call.body.role);
+    return Response.json({ role: held ?? call.body.role }, { status: held === undefined ? 201 : 200 });
   };
   return { calls, members, organizations, fetcher };
 }
@@ -91,12 +95,12 @@ test("organizations and members arrive with their agreed roles, and a second run
   const planned = plan({ accountIdAt: ["clerk", "id"], organizations }, ROLES);
 
   const preview = await move(call, planned, false);
-  expect(totals(preview)).toEqual({ applied: false, organizations: { would_create: 2 }, people: { would_add: 5, not_imported: 1 } });
+  expect(totals(preview)).toEqual({ applied: false, complete: true, organizations: { would_create: 2 }, people: { would_add: 5, not_imported: 1 } });
   expect(target.calls.filter(({ method }) => method !== "GET")).toEqual([]);
 
   const first = await move(call, planned, true);
   expect(totals(first)).toEqual({
-    applied: true, organizations: { created: 2 },
+    applied: true, complete: true, organizations: { created: 2 },
     people: { added: 3, not_imported: 1, email_unverified: 1, refused_403: 1 },
   });
   expect(target.organizations).toEqual([
@@ -108,7 +112,7 @@ test("organizations and members arrive with their agreed roles, and a second run
   ]);
 
   expect(totals(await move(call, planned, true))).toEqual({
-    applied: true, organizations: { already_there: 2 },
+    applied: true, complete: true, organizations: { already_there: 2 },
     people: { already_there: 3, not_imported: 1, email_unverified: 1, refused_403: 1 },
   });
 }, 20_000);
@@ -123,7 +127,10 @@ test("nobody joins an organization the script did not make, or an account whose 
   const report = await move(call, { accountIdAt: ["clerk", "id"], organizations }, true);
 
   expect(report.organizations.map(({ result }: { result: string }) => result)).toEqual(["slug_taken", "created"]);
-  expect(report.people).toEqual([{ slug: "south", oldUser: "c-two", result: "two_accounts" }]);
+  expect(report.people).toEqual([
+    { slug: "north", oldUser: "c-two", result: "organization_slug_taken" },
+    { slug: "south", oldUser: "c-two", result: "two_accounts" },
+  ]);
   expect(target.members.size).toBe(0);
 });
 
@@ -180,6 +187,187 @@ test("the Clerk export stops when the list changed while it was read", async () 
   const fetcher = async () => Response.json({ data: [], total_count: 1 });
   await expect(project.exporter.exportOrganizations({ token: "t" }, fetcher)).rejects.toThrow("changed while it was read");
 });
+
+test("the Clerk export reads every page and marks people who were blocked there", async () => {
+  await using project = await setup("clerk");
+  const rows = Array.from({ length: 201 }, (_, index) => ({
+    id: "m" + index, role: "org:member",
+    public_user_data: { user_id: "c" + index, banned: index === 0, deprovisioned: index === 200 },
+  }));
+  let pages = 0;
+  const fetcher = async (url: string) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname === "/v1/organizations") return Response.json({ data: [{ id: "o1", slug: "north", name: "North" }], total_count: 1 });
+    pages += 1;
+    const offset = Number(searchParams.get("offset"));
+    return Response.json({ data: rows.slice(offset, offset + Number(searchParams.get("limit"))), total_count: rows.length });
+  };
+  const [{ members }] = await project.exporter.exportOrganizations({ token: "t" }, fetcher);
+  expect(pages).toBe(3);
+  expect(members).toHaveLength(201);
+  expect(members.filter((person: { blocked?: boolean }) => person.blocked).map((person: { user: string }) => person.user)).toEqual(["c0", "c200"]);
+});
+
+const people = (id: string, slug: string, ...members: [string, string][]) =>
+  ({ id, slug, name: slug, members: members.map(([user, role]) => ({ user, roles: [role] })) });
+const SAME = { admin: "admin", member: "member" };
+
+test("a renamed organization is found by its old ID, and one made twice is left alone", async () => {
+  await using project = await setup("clerk");
+  const { plan, client, move } = project.mover;
+  const target = tenant(USERS);
+  const call = client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0);
+  const run = (slug: string) => move(call, plan({ accountIdAt: ["clerk", "id"], organizations: [people("o1", slug, ["c-ann", "member"])] }, SAME), true);
+
+  await run("north");
+  expect((await run("north-inc")).organizations[0].result).toBe("already_there");
+  expect(target.organizations).toHaveLength(1);
+
+  target.organizations.push({ id: "org-copy", slug: "copy", metadata: { oldOrganizationId: "o1" } });
+  const report = await run("north");
+  expect(report.organizations[0].result).toBe("made_twice");
+  expect(report.people).toEqual([{ slug: "north", oldUser: "c-ann", result: "organization_made_twice" }]);
+});
+
+test("a demotion in the old service is reported, because the script lowers nobody", async () => {
+  await using project = await setup("clerk");
+  const { plan, client, move } = project.mover;
+  const target = tenant(USERS);
+  const call = client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0);
+  const run = (role: string) => move(call, plan({ accountIdAt: ["clerk", "id"], organizations: [people("o1", "north", ["c-ann", role])] }, SAME), true);
+  await run("admin");
+  expect((await run("member")).people).toEqual([{ slug: "north", oldUser: "c-ann", role: "member", holds: "admin", result: "holds_higher_role" }]);
+});
+
+test("someone blocked in the old service gets no membership", async () => {
+  await using project = await setup("clerk");
+  const { plan, client, move } = project.mover;
+  const target = tenant(USERS);
+  const call = client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0);
+  const organizations = [{ id: "o1", slug: "north", name: "North", members: [{ user: "c-ann", roles: ["member"], blocked: true }] }];
+  const report = await move(call, plan({ accountIdAt: ["clerk", "id"], organizations }, SAME), true);
+  expect(report.people).toEqual([{ slug: "north", oldUser: "c-ann", result: "blocked_before" }]);
+  expect(target.members.size).toBe(0);
+});
+
+test("the plan refuses a name or slug the tenant would refuse", async () => {
+  await using project = await setup("clerk");
+  const { plan } = project.mover;
+  const named = (slug: string, name: string) => () => plan({ accountIdAt: ["clerk", "id"], organizations: [{ id: "o1", slug, name, members: [] }] }, {});
+  expect(named("north", "n".repeat(101))).toThrow("a name of at most 100 characters");
+  expect(named("north", "n".repeat(100))).not.toThrow();
+  expect(named(TENANT, "North")).toThrow("a short slug");
+  expect(named("___", "North")).toThrow("a short slug");
+});
+
+test("the run stops, keeping what it already did in the report, when the service refuses it", async () => {
+  await using project = await setup("clerk");
+  const { plan, client, move, emptyReport } = project.mover;
+  const planned = plan({ accountIdAt: ["clerk", "id"], organizations: [people("o1", "north", ["c-ann", "member"], ["c-bea", "member"])] }, SAME);
+  const attempt = async (refuse: (url: string, init: RequestInit, count: number) => Response | undefined) => {
+    const target = tenant(USERS);
+    let adds = 0;
+    const fetcher = async (url: string, init: RequestInit) => {
+      if (url.endsWith("/members")) adds += 1;
+      return refuse(url, init, adds) ?? target.fetcher(url, init);
+    };
+    const report = emptyReport(true);
+    const error = await move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, fetcher, 0), planned, true, report).catch((reason: Error) => reason.message);
+    return { error, report, target };
+  };
+  const unauthorized = await attempt((url, _init, adds) => url.endsWith("/members") && adds === 2 ? Response.json({}, { status: 401 }) : undefined);
+  expect(unauthorized.error).toBe("Move stopped: the key was refused (401)");
+  expect(unauthorized.report).toMatchObject({ complete: false, people: [{ oldUser: "c-ann", result: "added" }] });
+  const creating = (status: number) => (url: string, init: RequestInit) =>
+    init.method === "POST" && url.endsWith("/organizations") ? Response.json({}, { status }) : undefined;
+  expect((await attempt(creating(403))).error).toContain("may not create organizations");
+  const refused = await attempt(creating(409));
+  expect(refused.report.organizations).toEqual([{ slug: "north", oldId: "o1", result: "refused", status: 409 }]);
+  expect(refused.report.people.map(({ result }: { result: string }) => result)).toEqual(["organization_refused", "organization_refused"]);
+  expect((await attempt((url) => url.includes("/users?") ? Response.json({}, { status: 403 }) : undefined)).error).toContain("reading users answered 403");
+}, 20_000);
+
+test("an Auth0 export prepared for conversion keeps the ID that members are matched by", async () => {
+  await using project = await setup("auth0");
+  const { keepUserIds } = await project.load("keep-user-ids.mjs");
+  const users = [{ user_id: "auth0|1", app_metadata: { plan: "pro" } }, { user_id: "github|2" }, { user_id: "auth0|3", app_metadata: { auth0: "own" } }];
+  const expected = [
+    { plan: "pro", auth0: { userId: "auth0|1" } }, { auth0: { userId: "github|2" } },
+    { auth0: { userId: "auth0|3", appMetadata: { auth0: "own" } } },
+  ];
+  const kept = JSON.parse(keepUserIds(JSON.stringify(users)));
+  expect(kept.map((user: { app_metadata: object }) => user.app_metadata)).toEqual(expected);
+  expect(keepUserIds(users.map((user) => JSON.stringify(user)).join("\n")).trim().split("\n").map((line: string) => JSON.parse(line))).toEqual(kept);
+  expect(() => keepUserIds('[{"email":"a@example.test"}]')).toThrow("no user_id");
+
+  const { client, move, plan } = project.mover;
+  const planned = plan({ accountIdAt: ["auth0", "userId"], organizations: [people("o1", "north", ["auth0|1", "member"])] }, SAME);
+  const arrive = (metadata: object) => {
+    const target = tenant([{ id: "u-1", metadata }]);
+    return move(client({ origin: ORIGIN, tenant: TENANT, token: "t" }, target.fetcher, 0), planned, true);
+  };
+  expect((await arrive(kept[0].app_metadata)).people[0].result).toBe("added");
+  await expect(arrive({ plan: "pro" })).rejects.toThrow("no account here carries an old user ID at metadata.auth0.userId");
+});
+
+const PRELOAD = `
+import { appendFileSync } from "node:fs";
+globalThis.fetch = async (url, { method = "GET", redirect }) => {
+  appendFileSync("calls.txt", method + " " + redirect + "\\n");
+  const route = new URL(url).pathname.split("/").at(-1);
+  if (method === "POST") return Response.json({ id: "org-1", role: "member" }, { status: 201 });
+  return Response.json({ data: route === "users" ? [{ id: "u-1", metadata: { clerk: { id: "c-ann" } } }] : [], total_count: 0, hasMore: false });
+};
+`;
+
+async function commandLine(project: { dir: string }, script: string, args: string[], env: Record<string, string>) {
+  await writeFile(path.join(project.dir, "preload.mjs"), PRELOAD);
+  return runNode(["--import", "./preload.mjs", script, ...args], { cwd: project.dir, env, timeoutMs: 10_000 });
+}
+
+test("without --apply the command changes nothing, and any other option is refused", async () => {
+  await using project = await setup("clerk");
+  const env = { UDIBO_ORIGIN: ORIGIN, UDIBO_TENANT_ID: TENANT, UDIBO_API_TOKEN: "fixture-key" };
+  await writeFile(path.join(project.dir, "old-organizations.json"), JSON.stringify({ accountIdAt: ["clerk", "id"], organizations: [people("o1", "north", ["c-ann", "org:member"])] }));
+  const calls = () => readFile(path.join(project.dir, "calls.txt"), "utf8");
+
+  for (const args of [["--aply"], ["--apply", "--apply"]]) {
+    expect(await commandLine(project, "move-organizations.mjs", args, env)).toMatchObject({ code: 1, stdout: "" });
+  }
+  await expect(calls()).rejects.toMatchObject({ code: "ENOENT" });
+
+  const preview = await commandLine(project, "move-organizations.mjs", [], env);
+  expect(JSON.parse(preview.stdout)).toEqual({ applied: false, complete: true, organizations: { would_create: 1 }, people: { would_add: 1 } });
+  expect(await calls()).toBe("GET error\nGET error\n");
+
+  expect(JSON.parse((await commandLine(project, "move-organizations.mjs", ["--apply"], env)).stdout)).toMatchObject({ applied: true, people: { added: 1 } });
+  expect(await calls()).toBe("GET error\nGET error\nGET error\nGET error\nPOST error\nPOST error\n");
+  expect((await stat(path.join(project.dir, "organizations-report.json"))).mode & 0o077).toBe(0);
+}, 40_000);
+
+test("a broken key is refused before any request and never printed", async () => {
+  await using project = await setup("clerk");
+  await writeFile(path.join(project.dir, "old-organizations.json"), JSON.stringify({ accountIdAt: ["clerk", "id"], organizations: [] }));
+  for (const key of ["fixture\nkey", "fixture key", ""]) {
+    for (const script of ["move-organizations.mjs", "export-organizations.mjs"]) {
+      const run = await commandLine(project, script, [], { UDIBO_ORIGIN: ORIGIN, UDIBO_TENANT_ID: TENANT, UDIBO_API_TOKEN: key, CLERK_SECRET_KEY: key });
+      expect(run).toMatchObject({ code: 1, stdout: "", stderr: expect.stringContaining("is missing or has a space or line break in it") });
+      expect(run.stderr).not.toContain("fixture");
+    }
+  }
+  await expect(readFile(path.join(project.dir, "calls.txt"))).rejects.toMatchObject({ code: "ENOENT" });
+}, 60_000);
+
+test("the export never overwrites an earlier file, which may hold edits", async () => {
+  await using project = await setup("clerk");
+  const file = path.join(project.dir, "old-organizations.json");
+  const env = { CLERK_SECRET_KEY: "fixture-key" };
+  expect(JSON.parse((await commandLine(project, "export-organizations.mjs", [], env)).stdout)).toMatchObject({ memberships: 0 });
+  expect((await stat(file)).mode & 0o077).toBe(0);
+  await writeFile(file, "edited");
+  expect(await commandLine(project, "export-organizations.mjs", [], env)).toMatchObject({ code: 1, stderr: "Export stopped: old-organizations.json already exists\n" });
+  expect(await readFile(file, "utf8")).toBe("edited");
+}, 30_000);
 
 test("the script refuses an address that is not an https origin and never prints the key", async () => {
   await using project = await setup("clerk");

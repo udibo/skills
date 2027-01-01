@@ -271,7 +271,8 @@ The historical tags omit account restrictions. Rehearse only from a clean
 local checkout supplied by the person at the exact commit of the
 [reviewed converter](https://github.com/udibo/migrate-from-auth0-react/tree/8b9e80b8e28d4fccd45ee0237cbd82d131ae34f1).
 Stop if that revision is unavailable or the workspace differs. In that checkout,
-convert a synthetic Auth0 export to records without passwords:
+convert a synthetic Auth0 export to records without passwords. When the app uses
+organizations, [keep the old user IDs](references/organizations.md) first:
 
 ```sh
 npm run auth0-to-udibo -- users.json plain.ndjson
