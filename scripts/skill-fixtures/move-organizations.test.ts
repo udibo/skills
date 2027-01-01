@@ -315,6 +315,7 @@ import { appendFileSync } from "node:fs";
 globalThis.fetch = async (url, { method = "GET", redirect }) => {
   appendFileSync("calls.txt", method + " " + redirect + "\\n");
   const route = new URL(url).pathname.split("/").at(-1);
+  if (route === "members" && process.env.FAIL_ADDING) throw new TypeError("fetch failed");
   if (method === "POST") return Response.json({ id: "org-1", role: "member" }, { status: 201 });
   return Response.json({ data: route === "users" ? [{ id: "u-1", metadata: { clerk: { id: "c-ann" } } }] : [], total_count: 0, hasMore: false });
 };
@@ -344,6 +345,16 @@ test("without --apply the command changes nothing, and any other option is refus
   expect(await calls()).toBe("GET error\nGET error\nGET error\nGET error\nPOST error\nPOST error\n");
   expect((await stat(path.join(project.dir, "organizations-report.json"))).mode & 0o077).toBe(0);
 }, 40_000);
+
+test("a run cut off by the network still writes what it did, and a malformed tenant ID starts nothing", async () => {
+  await using project = await setup("clerk");
+  const env = { UDIBO_ORIGIN: ORIGIN, UDIBO_TENANT_ID: TENANT, UDIBO_API_TOKEN: "fixture-key", FAIL_ADDING: "1" };
+  await writeFile(path.join(project.dir, "old-organizations.json"), JSON.stringify({ accountIdAt: ["clerk", "id"], organizations: [people("o1", "north", ["c-ann", "org:member"])] }));
+  expect(await commandLine(project, "move-organizations.mjs", ["--apply"], { ...env, UDIBO_TENANT_ID: "../admin" })).toMatchObject({ code: 1, stdout: "" });
+  await expect(readFile(path.join(project.dir, "calls.txt"))).rejects.toMatchObject({ code: "ENOENT" });
+  expect(await commandLine(project, "move-organizations.mjs", ["--apply"], env)).toMatchObject({ code: 1, stderr: "fetch failed\n" });
+  expect(JSON.parse(await readFile(path.join(project.dir, "organizations-report.json"), "utf8"))).toMatchObject({ applied: true, complete: false, organizations: [{ result: "created" }] });
+}, 30_000);
 
 test("a broken key is refused before any request and never printed", async () => {
   await using project = await setup("clerk");

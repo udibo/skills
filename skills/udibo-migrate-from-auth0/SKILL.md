@@ -272,7 +272,8 @@ local checkout supplied by the person at the exact commit of the
 [reviewed converter](https://github.com/udibo/migrate-from-auth0-react/tree/8b9e80b8e28d4fccd45ee0237cbd82d131ae34f1).
 Stop if that revision is unavailable or the workspace differs. In that checkout,
 convert a synthetic Auth0 export to records without passwords. When the app uses
-organizations, [keep the old user IDs](references/organizations.md) first:
+organizations, [keep the old user IDs](references/organizations.md) first and
+name `users-with-ids.json` in place of `users.json` in both commands below:
 
 ```sh
 npm run auth0-to-udibo -- users.json plain.ndjson
@@ -299,7 +300,7 @@ in. Keep the export and generated files private.
 
 When the app uses organizations, move them after the last user import and before
 the switch. Follow [the organizations reference](references/organizations.md).
-The person agrees what each old role becomes, runs both scripts themselves and
+The person agrees what each old role becomes, runs the scripts themselves and
 tells you the counts only.
 
 ### Your own authorization server

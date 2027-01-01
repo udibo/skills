@@ -286,7 +286,7 @@ Resolve every other result before the switch:
 | `organization_…` | The person's organization was not moved, for the reason given beside it. |
 | `made_twice` | Two organizations here carry the same old ID. The owner decides which to keep. |
 | `refused` | The organization could not be created. Its `status` is in the report. |
-| `not_imported` | No account here carries their old ID. If they were never imported, import them and run again. If the import skipped them because they already had an account, an administrator records the old ID on it. If they were left out on purpose, such as someone blocked, leave them out. |
+| `not_imported` | No account here carries their old ID. If they were never imported, import them and run again. If the import skipped them because they already had an account, an administrator adds the old ID to it as `metadata.clerk.id`, keeping the rest of its metadata. If they were left out on purpose, such as someone blocked, leave them out. |
 | `blocked_before` | They were blocked in the old service, so they get no membership. |
 | `holds_higher_role` | They hold a higher role here than the one asked for, and keep it. If they were demoted in the old service, lower it on the organization's page. |
 | `manage_users_required` | This organization uses single sign-on, so the key's owner also needs **Manage users** to add an owner or admin. |

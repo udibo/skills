@@ -6,8 +6,8 @@ pending invitations, verified domains, single sign-on connections, logos,
 metadata or what each custom role allows.
 
 The agent prepares the files and rehearses with invented data. The person runs
-both scripts on real data in their own terminal. Never ask for a key, either
-output file or an ID from them. Ask for the printed counts only.
+every script on real data in their own terminal. Never ask for a key, an output
+file or an ID from them. Ask for the printed counts only.
 
 ## Keep the old user IDs in the import
 
@@ -42,7 +42,7 @@ if (import.meta.main) {
 ```
 
 If people were already imported without it, an administrator records each
-person's Auth0 ID on their account first. Importing them again only skips them.
+person's Auth0 ID on their account first, keeping the rest of its metadata. Importing them again only skips them.
 
 ## Agree the roles first
 
@@ -329,7 +329,7 @@ Resolve every other result before the switch:
 | `organization_…` | The person's organization was not moved, for the reason given beside it. |
 | `made_twice` | Two organizations here carry the same old ID. The owner decides which to keep. |
 | `refused` | The organization could not be created. Its `status` is in the report. |
-| `not_imported` | No account here carries their old ID. If they were never imported, import them and run again. If the import skipped them because they already had an account, an administrator records the old ID on it. If they were left out on purpose, such as someone blocked, leave them out. |
+| `not_imported` | No account here carries their old ID. If they were never imported, import them and run again. If the import skipped them because they already had an account, an administrator adds the old ID to it as `metadata.auth0.userId`, keeping the rest of its metadata. If they were left out on purpose, such as someone blocked, leave them out. |
 | `holds_higher_role` | They hold a higher role here than the one asked for, and keep it. If they were demoted in the old service, lower it on the organization's page. |
 | `manage_users_required` | This organization uses single sign-on, so the key's owner also needs **Manage users** to add an owner or admin. |
 | `two_accounts` | Two accounts carry the same old ID. The owner decides which one is right. |
@@ -348,4 +348,5 @@ service after an earlier run keeps access here until an administrator removes th
 
 Check an organization with two members, a person in two organizations and a
 person in neither. Each must see only their own organization's records. Then
-delete `old-organizations.json` and the report.
+delete `old-organizations.json` and the report. Delete `users.json`,
+`users-with-ids.json` and the converted files too. They hold people's details.
