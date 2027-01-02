@@ -14,7 +14,8 @@ const steps = example.steps;
 const upstream = steps["step-0-upstream"];
 const adoption = steps["step-1-udibo-package"];
 const destination = steps["step-2-udibo-idp"];
-const skill = await readSkillDocument(skillDir);
+const document = await readSkillDocument(skillDir);
+const skill = { ...document, files: document.files.filter(file => !file.path.startsWith("identity-move/")) };
 const markdown = await readFile(path.join(skillDir, "SKILL.md"), "utf8");
 
 // Check the complete command list before executing any command from the document.
@@ -180,14 +181,14 @@ test("the pinned converter prepares passwordless and optional remote-password re
   // provider's identifier, and only an eligible database login gets a marker.
   const email = "example@example.test";
   const users = [
-    { blocked: false, user_id: "auth0|123", email, password_hash: "synthetic", identities: [{ connection: "Username-Password-Authentication", user_id: "123" }] },
+    { blocked: false, user_id: "auth0|123", app_metadata: { auth0: { userId: "auth0|123" } }, email, password_hash: "synthetic", identities: [{ connection: "Username-Password-Authentication", user_id: "123" }] },
     { blocked: false, user_id: "github|456", email, identities: [{ provider: "github", user_id: "456", isSocial: true }] },
     { user_id: "auth0|789", email: "blocked@example.test", blocked: true,
       identities: [{ connection: "Username-Password-Authentication", user_id: "789" }] },
   ];
   await writeFile(path.join(dir, "users.json"), JSON.stringify(users));
   const rows = [
-    { email, emailVerified: false },
+    { email, emailVerified: false, metadata: { auth0: { userId: "auth0|123" } } },
     { email, emailVerified: false, identities: [{ provider: "github", subject: "456" }] },
     { email: "blocked@example.test", emailVerified: false, disabled: true },
   ];

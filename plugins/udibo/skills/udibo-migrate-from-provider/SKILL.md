@@ -1,12 +1,12 @@
 ---
 name: udibo-migrate-from-provider
-description: Plan and rehearse a move from Firebase Authentication, Amazon Cognito user pools or Supabase Auth to Udibo Identity. Preserve account links, disabled users, prior MFA, authorization rules and a route back.
+description: Plan and rehearse a move from Firebase Authentication, Amazon Cognito user pools, Supabase Auth, Better Auth, WorkOS or Keycloak to Udibo Identity. Preserve account links, disabled users, prior MFA, authorization rules and a route back.
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
-  providers: "Firebase Auth, Cognito, Supabase Auth"
+  providers: "Firebase Auth, Cognito, Supabase Auth, Better Auth, WorkOS, Keycloak"
 ---
 
 # Rehearse an identity migration
@@ -18,10 +18,18 @@ Use the one matching local reference.
 
 - [Firebase Auth](references/firebase.md) covers a Firebase JSON export,
   missing users, custom claims and project-specific password settings.
-- [Cognito](references/cognito.md) covers user pools, groups, aliases,
-  federated users and passwords that cannot be exported.
+- [Cognito](references/cognito.md) covers user pools, groups, federated
+  users and checking the old password at first sign-in.
 - [Supabase Auth](references/supabase.md) covers users, factors, bans,
   linked identities and database policies tied to the existing subject.
+- [Better Auth](references/better-auth.md) covers a library in the app itself:
+  its tables, plugins, bans and default password hashes.
+- [WorkOS](references/workos.md) covers AuthKit users, the password file its
+  support sends, and customers' single sign-on.
+- [Keycloak](references/keycloak.md) covers a realm export, its password hashes,
+  directory people and roles.
+- [Organizations](references/organizations.md) moves organizations, members and
+  roles from WorkOS or Better Auth after the user import.
 
 ### Paths
 
@@ -46,8 +54,8 @@ Udibo Identity for hosted sign-in, account recovery and MFA with less operationa
 
 With the person's approval, prepare the two plans below. First have the owner
 verify two independent ways back into the tenant. The [import guide](https://www.udibo.com/docs/identity/user-import)
-is for the owner. The dashboard reads a Firebase JSON export and the file that
-guide's Supabase query writes, so neither needs a converter. All instructions
+is for the owner. The dashboard reads a Firebase JSON export and the files that
+guide's Supabase, Better Auth, WorkOS and Keycloak steps write, so none needs a converter. All instructions
 for the rehearsal are bundled.
 
 ### Your own authorization server
@@ -78,12 +86,12 @@ Stop and report counts, missing evidence and rollback results.
 
 ## Phase B · owner-only cutover under separate approval
 
-Firebase and Supabase files made as the import guide describes already carry
-the source ID and blocks, and second-factor history where the export has it.
+Firebase, Supabase, Better Auth, WorkOS, Cognito and Keycloak files made as the import guide
+describes already carry the source ID, and blocks and second-factor history where
+the export has them.
 Have the owner check the results below and answer what the page still asks.
 
-For a record you convert, such as one from Cognito, preserve the verified flag
-only with proof.
+For a record you convert yourself, preserve the verified flag only with proof.
 Use `sourceSubject` for later comparisons, which work only when the owner fills
 in **Compare later exports** on the first import, and `metadata.oldIssuer` plus
 `metadata.oldSubject` for private ID reconciliation. Keep the source,

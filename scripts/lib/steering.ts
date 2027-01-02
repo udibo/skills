@@ -438,7 +438,7 @@ function fields(frontmatter: Record<string, unknown>): SteeringFinding[] {
 }
 
 function fieldProblems(value: string): string[] {
-  const word = PREFERENCE_IN_FIELDS.exec(normalise(value))?.[0];
+  const word = PREFERENCE_IN_FIELDS.exec(normalise(value.replaceAll("Better Auth", "")))?.[0];
   return word === undefined ? [] : [`"${word}" is a preference word; say what the skill does and when to use it, without steering`];
 }
 

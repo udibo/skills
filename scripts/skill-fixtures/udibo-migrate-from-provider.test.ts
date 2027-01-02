@@ -12,7 +12,9 @@ async function samples(name: string) {
 test("a private rehearsal preserves the first sign-in hold and separate approval", async () => {
   const document = await readSkillDocument(dir);
   expect(document.commands).toEqual([]);
-  expect(document.files).toEqual([]);
+  expect(document.files.map(file => file.path)).toEqual([
+    "identity-move/roles.json", "identity-move/export-organizations.mjs", "identity-move/export-organizations.sql", "identity-move/move-organizations.mjs",
+  ]);
   const text = (await readFile(path.join(dir, "SKILL.md"), "utf8")).replace(/\s+/g, " ");
   expect(text).toContain("hadSecondFactor: true");
   expect(text).toContain("old password, a code at the original verified, unchanged address and enrollment and confirmation of a new authenticator");
@@ -34,7 +36,8 @@ test("a Cognito username is distinct from sub, and the string false is unverifie
   expect(row.Username).not.toBe(fields.sub);
   expect(fields.email_verified).toBe("false");
   expect(preview).toEqual({
-    sourceSubject: fields.sub, metadata: {oldIssuer: "https://pool.example/blue", oldSubject: fields.sub},
+    sourceSubject: fields.sub, username: row.Username, remotePassword: {subject: fields.sub, login: row.Username},
+    metadata: {cognito: {sub: fields.sub, username: row.Username, groups: ["staff"]}},
     email: fields.email, emailVerified: fields.email_verified === "true",
     disabled: row.Enabled === false, hadSecondFactor: true,
   });
@@ -57,4 +60,30 @@ test("the Supabase reference sends the owner to the import guide's query and nev
   expect(text).toContain("Otherwise use `no`.");
   expect(text).toContain("That review does not apply a ban that has an end date");
   expect(text).toMatch(/Use `yes` only if \*\*Confirm email\*\* was on for as long as the project has had users/);
+});
+
+test("a Better Auth table without a two-factor column leaves the answer out, and keeps the ban", async () => {
+  const [{ user, account }, preview] = await samples("better-auth");
+  expect(user).not.toHaveProperty("twoFactorEnabled");
+  expect(preview).toEqual({
+    sourceSubject: user.id, email: user.email, emailVerified: false,
+    disabled: user.banned, disabledUntil: user.banExpires,
+    identities: [{provider: account[0].providerId, subject: account[0].accountId}],
+    metadata: {betterAuth: {id: user.id, role: user.role}},
+  });
+});
+
+test("a WorkOS user keeps both IDs, the unverified address and the prior factor", async () => {
+  const [user, preview] = await samples("workos");
+  expect(preview).toEqual({
+    sourceSubject: user.id, email: user.email, emailVerified: user.email_verified, firstName: user.first_name,
+    hadSecondFactor: true, identities: [{provider: "github", subject: "4401"}],
+    metadata: {workos: {id: user.id, externalId: user.external_id}},
+  });
+});
+
+test.each(["better-auth", "cognito", "workos"])("the %s reference sends the owner to the import guide and never takes a secret", async name => {
+  const text = (await readFile(path.join(dir, `references/${name}.md`), "utf8")).replace(/\s+/g, " ");
+  expect(text).toContain(`https://www.udibo.com/docs/identity/user-import#${name}-exports`);
+  expect(text).toMatch(/Never ask for (the connection string, its password or the file|the key, either file or a hash|AWS credentials, a password or the file)\./);
 });

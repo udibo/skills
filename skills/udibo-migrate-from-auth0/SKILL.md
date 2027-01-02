@@ -3,7 +3,7 @@ name: udibo-migrate-from-auth0
 description: Move a React single-page app from the Auth0 React SDK to @udibo/oauth2 in two phases. Phase A adopts the package and keeps Auth0 as the issuer. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app that signs in with @auth0/auth0-react.
 license: MIT
 metadata:
-  version: "0.5.1"
+  version: "0.6.0"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
@@ -271,7 +271,9 @@ The historical tags omit account restrictions. Rehearse only from a clean
 local checkout supplied by the person at the exact commit of the
 [reviewed converter](https://github.com/udibo/migrate-from-auth0-react/tree/8b9e80b8e28d4fccd45ee0237cbd82d131ae34f1).
 Stop if that revision is unavailable or the workspace differs. In that checkout,
-convert a synthetic Auth0 export to records without passwords:
+convert a synthetic Auth0 export to records without passwords. When the app uses
+organizations, [keep the old user IDs](references/organizations.md) first and
+name `users-with-ids.json` in place of `users.json` in both commands below:
 
 ```sh
 npm run auth0-to-udibo -- users.json plain.ndjson
@@ -295,6 +297,11 @@ npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.j
 This writes a marker for eligible accounts. Hand the file to the person to
 upload, as above. A tenant rehearsal checks whether an imported user can sign
 in. Keep the export and generated files private.
+
+When the app uses organizations, move them after the last user import and before
+the switch. Follow [the organizations reference](references/organizations.md).
+The person agrees what each old role becomes, runs the scripts themselves and
+tells you the counts only.
 
 ### Your own authorization server
 
