@@ -43,3 +43,49 @@ test("the OAuth2 server migration limits scope defaults to authorization request
   expect(text).toContain("Only an authorization request without `scope`");
   expect(text).toContain("At the token endpoint leave missing scope absent.");
 });
+
+const migrations = ["auth0", "oauth2-server"];
+
+async function migration(name: string) {
+  const text = (await guidance(`migrate-from-${name}/SKILL`)).replace(/\s+/g, " ");
+  const [adoption, move] = text.split("## Phase B: agree a separate plan");
+  const [plan, paths] = move!.split("### Hosted path: connect a tenant");
+  const [hosted] = paths!.split("### Your own authorization server");
+  const [, checks] = paths!.split("### Verify Phase B");
+  return { adoption: adoption!, plan: plan!, hosted: hosted!, checks: checks! };
+}
+
+test.each(migrations)("%s checks prior removals before the first import, including absent and skipped IDs", async name => {
+  const { plan, hosted } = await migration(name);
+  expect(plan).toMatch(/Before the first import.*authoritative.*immutable.*ID/);
+  expect(plan).toMatch(/blocked, removed or disabled.*missing from the export.*re-registration/);
+  expect(plan).toMatch(/skipped, refused or omitted.*existing account.*stop/i);
+  expect(hosted).toContain('"disabled": true');
+  if (name === "auth0") {
+    expect(plan).toMatch(/upstream directory.*`blocked: false`.*membership/i);
+    expect(hosted).toMatch(/remote password.*disabled/i);
+  } else {
+    expect(hosted).toMatch(/username and password hash.*no account status/);
+    expect(hosted).toContain("username-only");
+  }
+});
+
+test.each(migrations)("%s reconciles late removals before the pilot, each switch and rollback", async name => {
+  const { plan, checks } = await migration(name);
+  expect(plan).toMatch(/before the pilot, each switch and rollback.*since export.*deletions/i);
+  expect(plan).toMatch(/urgent revocations.*both sides.*closed/i);
+  expect(checks).toMatch(/blocked before export.*removed after export.*after rollback/i);
+  expect(checks).toMatch(/password.*social.*recovery.*re-registration/i);
+});
+
+test.each(migrations)("%s denies old sessions, refresh and still-valid access tokens on both issuers", async name => {
+  const { adoption, plan, checks } = await migration(name);
+  expect(adoption).toMatch(/deny.*old session.*refresh.*access token/i);
+  expect(plan).toMatch(/both issuers.*end.*sessions.*revoke.*refresh token.*access token/i);
+  expect(plan).toMatch(/every protected request.*current.*JWT.*expiry/i);
+  expect(checks).toMatch(/old session.*refresh token.*unexpired access token.*both issuers/i);
+  if (name === "oauth2-server") {
+    expect(adoption).toMatch(/backup.*reapply.*revocations.*before reopening/i);
+    expect(plan).toContain("opaque tokens");
+  }
+});

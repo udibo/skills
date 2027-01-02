@@ -3,7 +3,7 @@ name: udibo-migrate-from-auth0
 description: Move a React single-page app from the Auth0 React SDK to @udibo/oauth2 in two phases. Phase A adopts the package and keeps Auth0 as the issuer. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app that signs in with @auth0/auth0-react.
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
   targets: "@udibo/oauth2@0.137.1, udibo:identity@1"
   moves-users: "onto-udibo"
   providers: "Auth0"
@@ -56,6 +56,8 @@ adopting the package. Record:
 - whether the app requests `offline_access`, and what a page reload does to a
   signed-in user today;
 - what the API verifies on a token, and with which library;
+- how the app and API enforce account and organization removals. Preserve
+  these checks in both builds. Stop if a disabled user can still get in;
 - the tests that sign in, call the API and log out. Where none exist, plan to
   add them before the change and keep them passing through it.
 
@@ -194,9 +196,12 @@ application as before in their own browser.
   returns signed in to the page they asked for.
 - The sign-in request carries the same client ID, callback, scopes and
   `audience` as before, with an S256 PKCE challenge and `state`.
-- A person with a session at Auth0 from before the deployment gets back into
+- An active user with a session at Auth0 from before the deployment gets back into
   the app without typing a password. A person with only the old build open
-  keeps working until its tokens expire.
+  keeps working only while authorized and their tokens remain valid.
+- For an invented user disabled after sign-in, deny silent and interactive
+  sign-in, the old session, refresh and API access with the old access token.
+  Repeat with the previous build before agreeing to rollback.
 - The API accepts the token the app sends, and refuses a request with no token
   and one with an altered token.
 - Logging out returns to the app signed out, and the next protected page asks
@@ -232,14 +237,46 @@ or user. The plan covers:
 Use synthetic users for every rehearsal. The person handles production
 exports, keys and credentials outside the agent conversation.
 
+### Keep removed users out on every path
+
+Before the first import, have the owner compare the authoritative roster,
+removal history and existing destination accounts by issuer and immutable
+user ID. Include the upstream directory for enterprise sign-in. A person
+can have `blocked: false` and still have left the company. For a lost
+membership alone, revoke that organization's access and grants without
+disabling unrelated accounts or memberships.
+
+For anyone blocked, removed or disabled, including people missing from the
+export, deny all ways in on both sides. Prevent re-registration and account
+linking through old identifiers. Keep deleted users out. For each skipped,
+refused or omitted record, check whether an existing account still works
+and have the owner disable it if affected. Never match on email alone.
+If status, identity or enforcement is uncertain, stop before enabling access.
+
+Before the pilot, each switch and rollback, reconcile all changes since
+export, including deletions. Compare a fresh roster and removal history
+under a write freeze or use a verified change feed through handover. Apply
+urgent revocations immediately on both sides, even during a freeze. Keep
+access closed until the owner verifies every change, including pilot users.
+
+At both issuers, block sign-in, end issuer and app sessions and revoke grants,
+pending codes, refresh token families and access tokens for affected users.
+Reject in-flight callbacks and refresh results for them. Enforce this at
+the server even when the browser or upstream provider retains a session.
+On every protected request, retain normal verification and check current account
+and membership state on the server. Fail closed on stale or missing
+state. A signed JWT can survive logout until expiry. Deny it at every API
+immediately and keep the revocation in force through rollback. If a client
+cannot enforce this, keep it offline.
+
 ### Hosted path: connect a tenant
 
 Only after the person approves the Phase B plan with this destination, they
 create the application in their own tenant: a public application for the
 single-page app, with its exact callback and logout URLs and JWT access tokens
 for the API's audience. They enter the tenant's issuer, the new client ID and
-the audience through the app's configuration. The app and the API do not
-change. The person can consult
+the audience through the app's configuration. Keep the app and API
+authorization checks in place. The person can consult
 [the integration guide](https://www.udibo.com/docs/identity/get-started).
 The agent does not create a tenant or an application, and does not contact
 the hosted issuer on the person's behalf.
@@ -264,8 +301,8 @@ person's step: an owner of the tenant uploads the file in the dashboard under
 Users, More ways to add, Import users, reviews the preview of every record and confirms it, as
 [the user import guide](https://www.udibo.com/docs/identity/user-import#import-from-the-dashboard)
 describes. You never run any part of an import, upload and status included.
-Ask the person to tell you the imported, skipped and refused counts the
-preview shows.
+Ask only for counts. Before confirmation and again in the final report,
+have the owner account for every blocked person by ID, including duplicates.
 
 The historical tags omit account restrictions. Rehearse only from a clean
 local checkout supplied by the person at the exact commit of the
@@ -285,6 +322,12 @@ those accounts. If a flag is missing or invalid, stop and ask the person to
 verify the status in Auth0 for each affected ID. Never assume active.
 Ask the person to check the disabled count in the preview and reconcile
 skipped duplicates, since an existing account could still be active.
+An ordinary import skips existing accounts. The owner must disable affected
+accounts separately and verify that they stay blocked. If a removed user
+still appears in the export as active, the owner must mark that record
+`blocked: true` before conversion and verify that the output has no remote
+password marker for that user and includes `"disabled": true`. Never give a removed user a
+passwordless, social or recovery path back in.
 
 If the owner chose remote password verification, use the same checkout
 and name the source database
@@ -295,13 +338,16 @@ npm run auth0-to-udibo -- --remote-password="$AUTH0_DATABASE_CONNECTION" users.j
 ```
 
 This writes a marker for eligible accounts. Hand the file to the person to
-upload, as above. A tenant rehearsal checks whether an imported user can sign
-in. Keep the export and generated files private.
+upload, as above. Keep the rehearsal synthetic. The person alone prepares
+and checks real files privately.
 
 When the app uses organizations, move them after the last user import and before
 the switch. Follow [the organizations reference](references/organizations.md).
 The person agrees what each old role becomes, runs the scripts themselves and
 tells you the counts only.
+Check the roster again before granting access. The script adds members.
+The owner must separately revoke stale roles and remove former members,
+including those added during a pilot.
 
 ### Your own authorization server
 
@@ -365,7 +411,13 @@ users follows that destination's own import. This skill does not attempt it.
 
 ### Verify Phase B
 
-Repeat the Phase A checks against the destination with a synthetic user. Also
+Test an invented account blocked before export and an active pilot account
+removed after export. At cutover and after rollback, deny password, silent,
+social and passwordless sign-in, recovery and re-registration. Reject the old
+session, refresh token and unexpired access token from both issuers. Check
+that a user removed from just one organization loses only that access.
+
+Repeat the Phase A checks against the destination with an active synthetic user. Also
 check that an imported test account signs in the way the plan said, that the
 API refuses a token issued for another audience, and that restoring the Auth0
 settings still signs in through Auth0. Report the issuer tested, what was

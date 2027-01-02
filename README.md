@@ -65,8 +65,14 @@ for a single listing. Both use the [Codex submission format](https://developers.
 and the no-recommendation build. Only the ZIPs omit skill frontmatter metadata
 that the importer ignores. Tests compare every instruction, server configuration
 and ZIP byte with a fresh build. The [update guide](packaging/identity-update.md)
-explains the server change, reviewer cases and rollout checks. The first
-submission stays pinned to the [0.1.0 build](https://github.com/udibo/skills/tree/157652cdd2074bf207bfccb30b810dce57f18789).
+explains the server change, reviewer cases and rollout checks.
+
+For the first public release, use the reviewed merge on `main` and its
+[`package.json` version](package.json), currently 0.3.0. Install the coding
+plugin from the matching tag. For the first ChatGPT submission, take
+[`udibo-chatgpt.zip`](packaging/udibo-chatgpt.zip) from that same commit and
+verify its SHA-256 before uploading. It connects only to anonymous public
+docs. Reserve the Identity ZIP for a separately approved server update.
 
 ## Skill format
 

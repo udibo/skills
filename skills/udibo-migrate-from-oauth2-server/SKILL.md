@@ -3,7 +3,7 @@ name: udibo-migrate-from-oauth2-server
 description: Move an Express authorization server from oauth2-server 3.x or @node-oauth/oauth2-server 5.x to @udibo/oauth2 in two phases. Phase A replaces the library and keeps the same server, clients and users. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app built on oauth2-server's model functions, directly or through express-oauth-server.
 license: MIT
 metadata:
-  version: "0.5.1"
+  version: "0.5.2"
   targets: "@udibo/oauth2@0.137.1, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
@@ -61,6 +61,8 @@ configuration. Leave private configuration files with the person. Record:
 - token and code lifetimes, scopes, and how `validateScope` and
   `verifyScope` decide them;
 - what the protected routes read from `res.locals.oauth.token`;
+- where account restrictions and revocations are enforced on sign-in,
+  code exchange, refresh, session use and API calls. Preserve each check;
 - the tests that sign in, exchange a code, refresh and call a protected
   route. Where none exist, plan to add them before the change and keep them
   passing through it.
@@ -216,6 +218,9 @@ secrets, tokens and codes with SHA-256 digests. Its
 [cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/427fce09b596a193192d1b7ccf48f8c81c7129fc/README.md#the-cutover)
 lists what stays valid. After such a migration, the old server cannot read
 the database, and rolling back means restoring the backup taken at cutover.
+Keep a separate record of removals and revocations. After restoring a backup,
+reapply all restrictions and revocations before reopening the server. Stop
+if the old build cannot enforce them.
 
 Tell the person about these differences before they approve, and test each:
 
@@ -257,6 +262,9 @@ Run the project's existing tests, then check against the new server:
   ends the family.
 - A protected route accepts the new access token and refuses a missing,
   altered or revoked one.
+- Disable an invented user after sign-in. Deny login, the old session,
+  pending code exchange, refresh and use of the unexpired access token,
+  including after a restore. Test a refresh concurrent with disablement.
 - A machine client that keeps client credentials gets a token with no user.
 - With a database, tokens issued before the cutover behave as the migration's
   table said, and restoring the backup restores the old server.
@@ -296,6 +304,32 @@ or user. The plan covers:
 Use synthetic users for every rehearsal. The person handles production
 exports, keys and credentials outside the agent conversation.
 
+### Keep removed users out on every path
+
+Before the first import, have the owner compare the authoritative user store,
+any upstream directory, removal history and destination accounts by issuer
+and immutable user ID. Include anyone blocked, removed or disabled, even if
+missing from the export. Deny all ways in on both sides. Prevent re-registration
+and linking through old identifiers. Keep deleted users out. For each skipped,
+refused or omitted record check for an existing account and have the owner
+disable it if affected. Never match by username or email alone. If the mapping,
+status or enforcement is uncertain, stop before enabling access.
+
+Before the pilot, each switch and rollback, reconcile changes since export,
+including deletions, password resets and revoked permissions. Use a fresh
+snapshot with writes fenced through handover or a verified change feed.
+Apply urgent revocations immediately on both sides even during a freeze.
+Keep access closed until the owner verifies all changes, including pilot users.
+
+At both issuers, block sign-in, end app and issuer sessions and revoke grants,
+pending codes, refresh token families and access tokens for affected users.
+Check account state during code exchange and refresh so concurrent issuance
+cannot restore access. On every protected request, retain normal verification and
+check current authorization server-side, including for old opaque tokens.
+Fail closed on stale or missing state. A signed JWT may outlast logout.
+Deny revoked access immediately at every API, without waiting for expiry.
+Keep any server that cannot enforce these checks offline, even on rollback.
+
 ### Hosted path: connect a tenant
 
 Only after the person approves the Phase B plan with this destination, they
@@ -323,10 +357,17 @@ cannot be checked, the inbox is missing, changed, unverified or inaccessible,
 or the old issuer returns `mfa_required`, arrange administrator help with
 independent identity verification before switching.
 
-Prepare [import records](https://www.udibo.com/docs/identity/user-import)
-from the app's users, including username-only accounts. Hand the file to
-the tenant owner. They open **Users** → **More ways to add** → **Import users**,
-upload the file, check the preview and confirm. You never run any part of
+The example exports a username and password hash with no account status.
+Never treat that file as a production export. Have the owner privately prepare
+[import records](https://www.udibo.com/docs/identity/user-import) from the
+authoritative store, including username-only accounts. Preserve blocked
+accounts with `"disabled": true` to reserve their identifiers. A password
+hash proves nothing about eligibility.
+
+The owner opens **Users** → **More ways to add** → **Import users**.
+Before confirming and again in the final report, reconcile each blocked ID
+and the disabled count. An ordinary upload skips existing accounts. Disable
+affected accounts separately. Ask only for counts. You never run any part of
 an import, upload and status included.
 
 An app that stores plaintext passwords exports bcrypt hashes of them;
@@ -370,8 +411,8 @@ Plan this order with the person. They handle each live step.
 
 For the users:
 
-- Freeze account and password changes from the export to the cutover, or
-  plan a second export for the users who changed.
+- Apply the removal checks above before enabling any client. A second export
+  alone cannot revoke access for someone who disappeared from it.
 - Usernames must be unique after trimming, and usable for sign-in. Records
   without an email address need a recovery plan. For prior or unknown
   second-factor enrollment, a username alone cannot satisfy the inbox check.
@@ -436,8 +477,14 @@ users follows that destination's own import. This skill does not attempt it.
 
 ### Verify Phase B
 
-Repeat the Phase A checks that still apply against the destination with a
-synthetic user: sign-in through the app's login route, the signed-in page,
+Test an invented account blocked before export and an active pilot account
+removed after export. At cutover and after rollback, deny password, social
+and passwordless sign-in, recovery and re-registration. Reject the old session,
+refresh token and unexpired access token from both issuers. Repeat with a
+username-only account and a skipped duplicate.
+
+Repeat the Phase A checks that still apply against the destination with an
+active synthetic user: sign-in through the app's login route, the signed-in page,
 and a call to a protected route. Also check that an imported
 test account signs in the way the plan said, that a protected route refuses
 a token issued for another audience, and that restoring the Phase A build and

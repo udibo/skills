@@ -2,6 +2,11 @@
 
 ## 0.3.0
 
+First public release candidate. Claude Code and Codex include public docs and
+an optional Identity connection. The first ChatGPT submission uses the anonymous
+docs ZIP. The Identity ZIP is for a later server update.
+
+- Keep blocked, removed and disabled users out during Auth0 and self-hosted OAuth2 migrations. Check prior removals, late changes, active sessions and outstanding tokens through rollback.
 - Add native sign-in guides for React Native and Expo. Pair the system browser with a public client and an app backend that checks the callback, PKCE and signed identity before issuing a session.
 - Add project CLI examples for deployment checks, scoped reads, audit summaries and a create-only provisioning preview. Live operations stay with the operator.
 - Connect an existing directory to app access, check offboarding and build a tenant-bound admin page and invitation widget. The examples require a directory source and an app backend.
@@ -12,7 +17,7 @@
 - Rehearse a move from Amazon Cognito with the import guide's export script. People keep their password through a check at their first sign-in, and disabled people stay blocked.
 - Keep the `@udibo/oauth2` 0.137.1 pin, both coding clients and the two alternative ChatGPT packages.
 
-## 0.2.0
+## 0.2.0 (unpublished)
 
 - Connect five frontends to a same-origin session backend and test sign-in with Playwright.
 - Check Identity settings with separate consent. Add organization isolation, SSO rollout and MFA step-up guides.
@@ -20,7 +25,7 @@
 - Correct Laravel response handling and ASP.NET Core service-token checks. Keep the 0.137.1 package release pinned.
 - Keep the anonymous ChatGPT build available and prepare a separately reviewed Identity server update for the same listing.
 
-## 0.1.0
+## 0.1.0 (unpublished)
 
 - Bundle eight skills and the public, read-only documentation connector for Claude Code and Codex.
 - Route existing projects to one of twelve local framework references for sign-in and API protection.
