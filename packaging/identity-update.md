@@ -1,11 +1,14 @@
 # Stage Identity on the existing ChatGPT listing
 
-Keep the first [0.1.0 upload](https://github.com/udibo/skills/raw/157652cdd2074bf207bfccb30b810dce57f18789/packaging/udibo-chatgpt.zip)
-anonymous. This page is for the subsequent, optional server update. Only the
-listing owner signs in, accepts terms, configures accounts or publishes.
+For the first public release, use the version in [package.json](../package.json)
+on the reviewed merge on `main` (currently 0.3.0). For ChatGPT, verify the
+checksum of the [anonymous docs ZIP](udibo-chatgpt.zip) from that commit and
+upload it first. Follow the steps below only for a later, separately approved
+Identity update. Only the listing owner signs in, accepts terms, configures
+accounts or publishes.
 
 OpenAI allows one connected server and requires an update to keep the
-server key. Both alternative 0.3.0 ZIPs therefore say `udibo-docs`. Check
+server key. Both ZIPs therefore say `udibo-docs`. Check
 the **URL** and **auth** in the comparison. **Publishing the OAuth change is a one-way decision.** OpenAI does not
 support changing an OAuth or mixed server back to anonymous access.
 The Identity version replaces

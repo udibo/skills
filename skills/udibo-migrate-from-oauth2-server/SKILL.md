@@ -3,7 +3,7 @@ name: udibo-migrate-from-oauth2-server
 description: Move an Express authorization server from oauth2-server 3.x or @node-oauth/oauth2-server 5.x to @udibo/oauth2 in two phases. Phase A replaces the library and keeps the same server, clients and users. Phase B changes the issuer and moves users under a separate plan the person approves. Use for an existing app built on oauth2-server's model functions, directly or through express-oauth-server.
 license: MIT
 metadata:
-  version: "0.5.1"
+  version: "0.5.2"
   targets: "@udibo/oauth2@0.137.1, express-session@1.19.0, memorystore@1.6.8, udibo:identity@1"
   moves-users: "onto-udibo"
 ---
@@ -61,6 +61,8 @@ configuration. Leave private configuration files with the person. Record:
 - token and code lifetimes, scopes, and how `validateScope` and
   `verifyScope` decide them;
 - what the protected routes read from `res.locals.oauth.token`;
+- where account restrictions and revocations are enforced on sign-in,
+  code exchange, refresh, session use and API calls. Preserve each check;
 - the tests that sign in, exchange a code, refresh and call a protected
   route. Where none exist, plan to add them before the change and keep them
   passing through it.
@@ -216,6 +218,9 @@ secrets, tokens and codes with SHA-256 digests. Its
 [cutover](https://github.com/udibo/migrate-from-oauth2-server/blob/427fce09b596a193192d1b7ccf48f8c81c7129fc/README.md#the-cutover)
 lists what stays valid. After such a migration, the old server cannot read
 the database, and rolling back means restoring the backup taken at cutover.
+Keep a separate record of removals and revocations. After restoring a backup,
+reapply all restrictions and revocations before reopening the server. Stop
+if the old build cannot enforce them.
 
 Tell the person about these differences before they approve, and test each:
 
@@ -257,6 +262,9 @@ Run the project's existing tests, then check against the new server:
   ends the family.
 - A protected route accepts the new access token and refuses a missing,
   altered or revoked one.
+- Disable an invented user after sign-in. Deny login, the old session,
+  pending code exchange, refresh and use of the unexpired access token,
+  including after a restore. Test a refresh concurrent with disablement.
 - A machine client that keeps client credentials gets a token with no user.
 - With a database, tokens issued before the cutover behave as the migration's
   table said, and restoring the backup restores the old server.
@@ -266,47 +274,55 @@ change the issuer or any user.
 
 ## Phase B: agree a separate plan
 
-Phase B is a new decision. Ask the person which destination under
-[Paths](#paths) they have chosen, and follow their answer. Then present a
-Phase B plan and wait for their approval before changing any setting, client
-or user. The plan covers:
+Ask which [destination](#paths) the person chose. Present a separate plan and
+wait for their approval before changing any setting, client or user. Cover:
 
-- **The destination issuer** and who registers the apps there.
-- **The app's new role.** The app stops issuing tokens. It signs users in as
-  a confidential client of the destination and checks the destination's JWT
-  access tokens on its protected routes. Step 2 of each example shows this
-  change:
-  [PostgreSQL](https://github.com/udibo/migrate-from-oauth2-server/compare/step-1-udibo-package...step-2-udibo-idp)
-  and
+- **Issuer and clients.** Who registers each client with a new ID and credentials,
+  exact redirect URIs and required grants. The app stops issuing tokens and
+  becomes a confidential client. See step 2 for
+  [PostgreSQL](https://github.com/udibo/migrate-from-oauth2-server/compare/step-1-udibo-package...step-2-udibo-idp) and
   [in memory](https://github.com/udibo/migrate-from-node-oauth2-server/compare/step-1-udibo-package...step-2-udibo-idp).
-- **New client registrations.** Client IDs and secrets do not move between
-  authorization servers. Each client gets a new registration with the same
-  exact redirect URIs and the grants it needs.
-- **The protected routes.** Which issuers they accept during the transition,
-  and the audience at the destination.
-- **The users.** Where the authoritative records are, how each old user ID
-  maps to its destination account, what happens to passwords and what each
-  person sees at first sign-in.
-- **Sessions and tokens.** Everyone signs in again at the destination.
-  Tokens in process memory end when the old server stops.
-- **Rollback.** Which build and settings restore the Phase A server while its
-  users still exist there.
-- **Retiring the old server and its users table.** When, and who decides.
+- **Protected routes.** Which issuers they trust during transition and how
+  they verify destination JWT access tokens and audience.
+- **Users.** ID mapping, passwords and first sign-in. Everyone signs in again.
+- **Rollback.** Which build and settings restore Phase A and who decides
+  when to retire the old server and users table.
 
-Use synthetic users for every rehearsal. The person handles production
-exports, keys and credentials outside the agent conversation.
+Rehearse locally with invented users. Only the person handles real exports, keys and credentials privately.
+
+### Keep removed users out on every path
+
+Before the first import, have the owner compare the authoritative user store,
+any upstream directory, removal history and destination accounts by issuer
+and immutable user ID. Include anyone blocked, removed or disabled, even if
+missing from the export. Deny all ways in on both sides. Prevent re-registration
+and linking through old identifiers. Keep deleted users out. For each skipped,
+refused or omitted record check for an existing account and have the owner
+disable it if affected. Never match by username or email alone. If the mapping,
+status or enforcement is uncertain, stop before enabling access.
+
+Before the pilot, each switch and rollback, reconcile changes since export,
+including deletions, password resets and revoked permissions. Use a fresh
+snapshot with writes fenced through handover or a verified change feed.
+Apply urgent revocations immediately on both sides even during a freeze.
+Keep access closed until the owner verifies all changes, including pilot users.
+
+At both issuers, block sign-in, end app and issuer sessions and revoke grants,
+pending codes, refresh token families and access tokens for affected users.
+Check account state during code exchange and refresh so concurrent issuance
+cannot restore access. On every protected request, retain normal verification and
+check current authorization server-side, including for old opaque tokens.
+Fail closed on stale or missing state. A signed JWT may outlast logout.
+Deny revoked access immediately at every API, without waiting for expiry.
+Keep any server that cannot enforce these checks offline, even on rollback.
 
 ### Hosted path: connect a tenant
 
-Only after the person approves the Phase B plan with this destination, they
-create the applications in their own tenant: the app as a confidential client
-with its exact callback URL, the `openid` and `profile` scopes, and JWT access
-tokens for the API's audience, then a registration for each client that
-moves. They enter the tenant's issuer, the app's client ID and secret, its
-callback URL and the audience through the app's configuration. The person can consult
-[the integration guide](https://www.udibo.com/docs/identity/get-started).
-The agent does not create a tenant or an application, and does not contact
-the hosted issuer on the person's behalf.
+After Phase B approval, the person registers the app in their tenant with its exact
+callback URL, `openid` and `profile` scopes and JWT access tokens for the API's audience.
+They register each client separately and configure issuer, client ID, secret, callback
+and audience privately. The [integration guide](https://www.udibo.com/docs/identity/get-started)
+is for them. Never contact the hosted issuer or create a tenant or app on their behalf.
 
 Before upload, have the owner check the converted file against the source.
 Use `"hadSecondFactor": true` for prior second-factor use or unknown status.
@@ -323,32 +339,34 @@ cannot be checked, the inbox is missing, changed, unverified or inaccessible,
 or the old issuer returns `mfa_required`, arrange administrator help with
 independent identity verification before switching.
 
-Prepare [import records](https://www.udibo.com/docs/identity/user-import)
-from the app's users, including username-only accounts. Hand the file to
-the tenant owner. They open **Users** → **More ways to add** → **Import users**,
-upload the file, check the preview and confirm. You never run any part of
+The example exports a username and password hash with no account status.
+Never treat that file as a production export. Have the owner privately prepare
+[import records](https://www.udibo.com/docs/identity/user-import) from the
+authoritative store, including username-only accounts. Preserve blocked
+accounts with `"disabled": true` to reserve their identifiers.
+User removals require `"disabled": true` without `disabledUntil`.
+Resolve timed restrictions and owner accounts manually.
+
+The owner opens **Users** → **More ways to add** → **Import users**.
+Before confirming and again in the final report, reconcile each blocked ID
+and the disabled count. An ordinary upload skips existing accounts. Disable
+affected accounts separately. Ask only for counts. You never run any part of
 an import, upload and status included.
 
-An app that stores plaintext passwords exports bcrypt hashes of them;
-an app that already stores supported hashes exports those.
+The owner exports supported hashes or hashes plaintext with bcrypt before export.
 
 ### Your own authorization server
 
-Phase A already runs the app's own authorization server on the package. To
-keep it, plan the work the Phase A server still lacks before it serves real
-users: hashed passwords, a persistent session store, the `Secure` cookie flag
-behind HTTPS, CSRF protection on the login form, and scope checks on the
-protected routes. Use the `udibo-oauth2` skill from the same local
-installation for persistent stores and deployment. The person can also
-consult the package's
+Before running Phase A for real users, require hashed passwords, persistent
+sessions, `Secure` cookies over HTTPS, login CSRF protection and route scope
+checks. Use the local `udibo-oauth2` skill for storage and deployment. The
+person can consult the
 [authorization server guide](https://github.com/udibo/oauth2/blob/0.137.1/typescript/docs/guides/host-an-authorization-server.md)
 and its
 [hardening checklist](https://github.com/udibo/oauth2/blob/0.137.1/docs/hardening-checklist.md).
 
-To split sign-in from the app, as Phase B does, run a separate issuer on the
-package. For a no-account rehearsal, use the package's
+For Phase B run a separate issuer. Each step-3 test starts the no-account
 [development identity provider](https://github.com/udibo/oauth2/blob/0.137.1/typescript/docs/guides/run-a-local-identity-provider.md).
-Each example's step-3 tests start one on a free port.
 
 ### Migrating between authorization servers
 
@@ -370,17 +388,12 @@ Plan this order with the person. They handle each live step.
 
 For the users:
 
-- Freeze account and password changes from the export to the cutover, or
-  plan a second export for the users who changed.
-- Usernames must be unique after trimming, and usable for sign-in. Records
-  without an email address need a recovery plan. For prior or unknown
-  second-factor enrollment, a username alone cannot satisfy the inbox check.
-- bcrypt reads only the first 72 bytes of a password. Count the longer
-  passwords without logging them, and arrange recovery for those users.
-- The export file is a credential. Write it to a private directory outside
-  the project, delete it and every copy after the import is verified.
-- Keep a mapping from each old user ID to the destination account for the
-  app's stored data. Never link two accounts because their email matches.
+- Check removals before enabling any client. An absent row cannot revoke access.
+- Require usable usernames unique after trimming. Plan recovery for users
+  without email. A username cannot meet the inbox check for prior or unknown MFA.
+- bcrypt reads only 72 bytes. Count longer passwords privately without logging them and plan recovery.
+- Keep exports private outside the project. Delete all copies after verification.
+- Retain the old-to-new ID mapping for app data. Never link by email alone.
 - Second factors and sessions do not transfer.
 
 For a rehearsal, the person provides a local example at `step-3-user-import`
@@ -436,10 +449,12 @@ users follows that destination's own import. This skill does not attempt it.
 
 ### Verify Phase B
 
-Repeat the Phase A checks that still apply against the destination with a
-synthetic user: sign-in through the app's login route, the signed-in page,
-and a call to a protected route. Also check that an imported
-test account signs in the way the plan said, that a protected route refuses
-a token issued for another audience, and that restoring the Phase A build and
-settings still signs in through the old server. Report the issuer tested,
-what was checked, and the work still owed before the old server is retired.
+Test an invented account blocked before export and an active pilot account
+removed after export. At cutover and after rollback, deny password, social
+and passwordless sign-in, recovery and re-registration. Reject the old session,
+refresh token and unexpired access token from both issuers. Repeat with a
+username-only account and a skipped duplicate.
+
+Repeat applicable Phase A checks. With an active synthetic import, verify expected login, the signed-in page,
+a protected route, wrong-audience denial and Phase A login on rollback.
+Report the issuer, results and remaining work before retiring the old server.

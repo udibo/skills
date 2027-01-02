@@ -47,7 +47,9 @@ export async function chatGptBundle(root: string, connection: Connection = "docs
       manifest.interface.capabilities = identity
         ? ["Check sign-in endpoints", "Check application and API configuration"]
         : ["Search public docs", "Read public docs"];
-      const publication = { release_notes: "Adds native sign-in, project CLI checks, directory reconciliation and a customer admin widget. " + description };
+      const publication = { release_notes: (identity
+        ? "Updates the connection for the existing Udibo listing. "
+        : "Fifteen skills cover web and native sign-in, API protection, CLI checks, directory access and migration, including how to keep removed users out. ") + description };
       manifest.extensions = { "com.openai": { review, publication } };
       files[name] = stableJson(manifest);
     } else if (name === ".mcp.json") {
