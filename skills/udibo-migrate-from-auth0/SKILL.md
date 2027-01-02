@@ -326,8 +326,10 @@ An ordinary import skips existing accounts. The owner must disable affected
 accounts separately and verify that they stay blocked. If a removed user
 still appears in the export as active, the owner must mark that record
 `blocked: true` before conversion and verify that the output has no remote
-password marker for that user and includes `"disabled": true`. Never give a removed user a
-passwordless, social or recovery path back in.
+password marker for that user and includes `"disabled": true`.
+User removals require `"disabled": true` without `disabledUntil`. Resolve
+timed restrictions and owner accounts manually. Never give a removed user
+a passwordless, social or recovery path back in.
 
 If the owner chose remote password verification, use the same checkout
 and name the source database

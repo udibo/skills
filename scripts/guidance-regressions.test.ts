@@ -58,32 +58,35 @@ async function migration(name: string) {
 test.each(migrations)("%s checks prior removals before the first import, including absent and skipped IDs", async name => {
   const { plan, hosted } = await migration(name);
   expect(plan).toMatch(/Before the first import.*authoritative.*immutable.*ID/);
-  expect(plan).toMatch(/blocked, removed or disabled.*missing from the export.*re-registration/);
-  expect(plan).toMatch(/skipped, refused or omitted.*existing account.*stop/i);
-  expect(hosted).toContain('"disabled": true');
+  expect(plan).toMatch(/blocked, removed or disabled[^.]*missing from the export[.,] deny all ways in on both sides\. Prevent re-registration/i);
+  expect(plan).toMatch(/skipped, refused or omitted[^.]*existing account[^.]*disable it if affected\./);
+  expect(plan).toContain("stop before enabling access");
+  expect(hosted).toContain('User removals require `"disabled": true` without `disabledUntil`');
   if (name === "auth0") {
-    expect(plan).toMatch(/upstream directory.*`blocked: false`.*membership/i);
-    expect(hosted).toMatch(/remote password.*disabled/i);
+    expect(plan).toMatch(/upstream directory.*`blocked: false`.*membership alone, revoke that organization's access/);
+    expect(hosted).toContain('owner must mark that record `blocked: true` before conversion');
+    expect(hosted).toContain('output has no remote password marker for that user and includes `"disabled": true`');
   } else {
-    expect(hosted).toMatch(/username and password hash.*no account status/);
-    expect(hosted).toContain("username-only");
+    expect(hosted).toContain("username and password hash with no account status. Never treat that file as a production export.");
+    expect(hosted).toMatch(/username-only accounts.*Preserve blocked accounts with `"disabled": true`/);
   }
 });
 
 test.each(migrations)("%s reconciles late removals before the pilot, each switch and rollback", async name => {
   const { plan, checks } = await migration(name);
-  expect(plan).toMatch(/before the pilot, each switch and rollback.*since export.*deletions/i);
-  expect(plan).toMatch(/urgent revocations.*both sides.*closed/i);
-  expect(checks).toMatch(/blocked before export.*removed after export.*after rollback/i);
-  expect(checks).toMatch(/password.*social.*recovery.*re-registration/i);
+  expect(plan).toMatch(/Before the pilot, each switch and rollback, reconcile (all )?changes since export, including deletions/);
+  expect(plan).toMatch(/Apply urgent revocations immediately on both sides[^.]*\. Keep access closed until the owner verifies/);
+  expect(checks).toContain("blocked before export and an active pilot account removed after export");
+  expect(checks).toMatch(/At cutover and after rollback, deny password, (silent, )?social and passwordless sign-in, recovery and re-registration\./);
 });
 
 test.each(migrations)("%s denies old sessions, refresh and still-valid access tokens on both issuers", async name => {
   const { adoption, plan, checks } = await migration(name);
-  expect(adoption).toMatch(/deny.*old session.*refresh.*access token/i);
-  expect(plan).toMatch(/both issuers.*end.*sessions.*revoke.*refresh token.*access token/i);
-  expect(plan).toMatch(/every protected request.*current.*JWT.*expiry/i);
-  expect(checks).toMatch(/old session.*refresh token.*unexpired access token.*both issuers/i);
+  expect(adoption).toMatch(/\bdeny [^.]*the old session,[^.]*refresh[^.]*access token/i);
+  expect(plan).toMatch(/At both issuers, block sign-in, end [^.]*sessions and revoke grants, pending codes, refresh token families and access tokens/);
+  expect(plan).toMatch(/On every protected request, retain normal verification and check current [^.]*\. Fail closed on stale or missing state\./);
+  expect(plan).toMatch(/JWT[^.]*\. Deny [^.]*immediately/);
+  expect(checks).toContain("Reject the old session, refresh token and unexpired access token from both issuers.");
   if (name === "oauth2-server") {
     expect(adoption).toMatch(/backup.*reapply.*revocations.*before reopening/i);
     expect(plan).toContain("opaque tokens");
